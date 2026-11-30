@@ -43,10 +43,16 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .shopbar .it{font-weight:700;color:#2d3277;font-variant-numeric:tabular-nums}.shopbar .it span{font-size:18px}.bump{animation:bump .25s}@keyframes bump{50%{transform:scale(1.35)}}
 .spin{display:inline-block;animation:sp .6s linear}@keyframes sp{to{transform:rotate(360deg)}}.pulse{animation:bump .5s}
 #toast{margin-left:auto;font-size:12.5px;color:#00a650;font-weight:600;min-height:18px}
+.fm{margin-bottom:14px}.fm h3{font-size:16px}.fm .ml{float:right;font-size:12px;color:var(--mut)}
+.fx{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:4px 2px;margin:18px 0 8px;padding:14px 8px;background:#f7faff;border-radius:8px}
+.tk{display:flex;flex-direction:column;align-items:center;max-width:150px;margin:0 6px}.tk .s{font:600 32px/40px Georgia,serif;color:var(--navy);white-space:nowrap}
+.tk .a{color:var(--blue);font-size:22px;line-height:18px}.tk .l{font-size:12.5px;text-align:center;color:#444;line-height:1.25}
+.op{font:32px/40px Georgia,serif;color:#888;padding:0 4px}.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:24px;line-height:1.3}.fr i{font-style:normal;padding:0 6px}.fr i:first-child{border-bottom:2px solid var(--navy)}
+.fcase{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.fcase div{border:1px solid #e4e4e4;border-radius:6px;padding:8px 10px;font-size:13px}.fcase b{display:block;font-size:20px;color:var(--navy)}
 .note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
 </style></head><body>
 <header><div class="top"><img src="assets/mercadolibre.png" alt="Mercado Libre"><div class="tt"><h1>Black Friday en vivo</h1><p>Cola de mensajes RabbitMQ · simulación con regresión lineal y sistemas de segundo orden</p></div></div>
-<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Usuarios y eventos</button><button id="b3" onclick="ver(3)">3 · Cola en vivo</button><button id="b4" onclick="ver(4)">4 · Análisis y ajuste</button></nav></header>
+<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Usuarios y eventos</button><button id="b3" onclick="ver(3)">3 · Cola en vivo</button><button id="b4" onclick="ver(4)">4 · Análisis y ajuste</button><button id="b5" onclick="ver(5)">5 · Fórmulas</button></nav></header>
 <main>
 <div id="ctrl" style="display:none;margin-bottom:12px"><div class="card bar">
 <label>Tenant</label><select id="t2" onchange="reiniciar()"></select>
@@ -123,10 +129,11 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 <div class="card"><div id="g6" style="height:360px"></div><table id="tab2"></table></div>
 <h2>Validación con funciones nativas</h2><div class="card"><table id="tab3"></table></div>
 </section>
+<section id="v5" class="view"><h2 style="margin-top:0">Las fórmulas que usamos, parte por parte</h2><p class="note">Cada flecha ↑ señala una parte de la fórmula y dice qué significa. Debajo de cada una: en qué líneas del script de MATLAB está.</p><div id="fms"></div></section>
 </main>
 <script>
 const R=RESULTADOS,$=id=>document.getElementById(id),col=["#2d3277","#3483fa","#e6a800","#00a650"],f=(x,n=1)=>Number(x).toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
-function ver(n){[1,2,3,4].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});$("ctrl").style.display=(n==2||n==3)?"block":"none";window.dispatchEvent(new Event("resize"));if(n==4)act();if((n==1||n==4)&&corriendo)alternar();if(S)pintar();}
+function ver(n){[1,2,3,4,5].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});$("ctrl").style.display=(n==2||n==3)?"block":"none";window.dispatchEvent(new Event("resize"));if(n==4)act();if((n==1||n==4||n==5)&&corriendo)alternar();if(S)pintar();}
 R.tenants.forEach((t,i)=>{["t1","t2","t3"].forEach(s=>{const o=document.createElement("option");o.value=i;o.textContent=t.nombre;$(s).appendChild(o)})});
 const PL={responsive:true,displayModeBar:false};
 function dibujar1(){const t=R.tenants[$("t1").value];Plotly.newPlot("g1",[{x:t.hora,y:t.lambda,mode:"lines+markers",name:"λ medida",line:{color:col[0]}},{x:[0,24],y:[t.modelo.mu0,t.modelo.mu0],mode:"lines",name:"capacidad base μ₀",line:{color:col[2],dash:"dash"}}],{xaxis:{title:"Hora del día (Black Friday)"},yaxis:{title:"Mensajes por segundo"},margin:{t:20},legend:{orientation:"h",y:-0.25}},PL)}
@@ -282,5 +289,21 @@ function dibujar6(){const t=R.tenants[$("t3").value],s=t.sim,x=s.t_min.map(v=>v/
  const P=t.sim;$("tab2").innerHTML="<tr><th>Estrategia</th><th>Mensajes perdidos</th><th>Cola máx.</th><th>Espera máx. (s)</th></tr>"+[["API directa",P.api],["Cola RabbitMQ, capacidad fija",P.cola],["Cola + autoescalado, d = 0",P.auto0],["Cola + autoescalado, d = "+t.modelo.d_sel,P.auto_sel]].map(r=>`<tr><td>${r[0]}</td><td>${f(r[1].perdidos,0)}</td><td>${f(r[1].q_max,0)}</td><td>${f(r[1].espera_max,1)}</td></tr>`).join("");}
 $("tab3").innerHTML="<tr><th>Tenant</th><th>R² regresión</th><th>Error pico λ estimado (%)</th><th>Error m vs polyfit (%)</th><th>Error 2º orden vs ode45 (%)</th></tr>"+R.tenants.map(t=>`<tr><td>${t.nombre}</td><td>${f(t.reg.R2,4)}</td><td>${f(t.reg.error_pico_pct,2)}</td><td>${t.validacion.err_m_pct.toExponential(1)}</td><td>${t.validacion.err_ode45_pct.toExponential(1)}</td></tr>`).join("");
 
+
+const FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const FM=[
+{t:"1 · Recta de regresión: estima cuántos mensajes llegan",ml:"MATLAB líneas 125 y 126",p:[["λ(t)","mensajes que llegan por segundo a la hora t"],"=",["m","pendiente: cuántos mensajes/s más llegan cada hora"],"·",["t","la hora del día"],"+",["b","mensajes/s a la hora 0"]]},
+{t:"   cómo salen m y b (ecuaciones normales)",ml:"MATLAB líneas 121 a 126",p:[["m","pendiente"],"=",[FR("n·Σxy − Σx·Σy","n·Σx² − (Σx)²"),"se arma con sumas de los datos: x son las horas, y los mensajes/s, n cuántos datos"],"",["b","punto de partida"],"=",[FR("Σy − m·Σx","n"),"lo que falta para que la recta pase por el centro de los datos"]]},
+{t:"2 · Llegada esperada en el pico y exceso de demanda",ml:"MATLAB líneas 35 y 41",p:[["λ̂","llegada estimada en el pico (lambda sombrero)"],"=",["m·tₚ + b","la recta, evaluada en la hora del pico"],"",["F","exceso: lo que el servidor no alcanza a atender"],"=",["λ̂","llegada estimada"],"−",["μ₀","capacidad base: mensajes/s que atiende sin escalar"]]},
+{t:"3 · La cola crece con lo que llega menos lo que se atiende",ml:"MATLAB línea 187",p:[["q′","qué tan rápido crece la cola (mensajes/s)"],"=",["λ","lo que llega por segundo"],"−",["μ","lo que se atiende por segundo"]]},
+{t:"4 · Autoescalador: cuánta capacidad quiere tener",ml:"MATLAB líneas 188 a 190",p:[["μ*","capacidad objetivo del autoescalador"],"=",["μ₀","capacidad base"],"+",["g·q","más trabajadores mientras más mensajes esperan (g = ganancia)"],"+",["d·q′","más trabajadores si la cola crece rápido (d = amortiguador)"]]},
+{t:"   y los trabajadores nuevos tardan en arrancar",ml:"MATLAB línea 190",p:[["τ·μ′","τ = segundos de arranque: es el retraso del autoescalado"],"=",["μ* − μ","lo que le falta a la capacidad actual para llegar al objetivo"]]},
+{t:"5 · Ecuación de segundo orden: cómo se mueve la cola",ml:"MATLAB línea 46 (b = 1 + d) y función respuesta_escalon",p:[["τ·q″","inercia: el retraso hace que la cola no reaccione de inmediato"],"+",["(1 + d)·q′","amortiguamiento: frena el crecimiento (d lo agrega el autoescalador)"],"+",["g·q","resorte: mientras más cola, más capacidad se pide"],"=",["F","el empuje: el exceso de demanda"]]},
+{t:"6 · Qué tan amortiguada está la cola",ml:"MATLAB líneas 42 y 47",p:[["ζ","zeta: menor que 1 la cola oscila, mayor que 1 es lenta"],"=",[FR("1 + d","2√(τ·g)"),"amortiguamiento dividido por lo que el sistema tendría sin amortiguador"],"",["yp","cola en la que se estabiliza al final"],"=",[FR("F","g"),"exceso dividido por la ganancia"]]},
+{t:"7 · Discriminante: decide cómo se comporta la cola",ml:"MATLAB líneas 135 a 147",p:[["Δ","delta: decide el tipo de respuesta"],"=",["b²","(1 + d) al cuadrado"],"−",["4·a·c","con a = τ y c = g"]],extra:`<div class="fcase"><div><b>Δ &lt; 0</b>Subamortiguado: la cola se pasa y oscila antes de calmarse.</div><div><b>Δ = 0</b>Crítico: llega lo más rápido sin pasarse.</div><div><b>Δ &gt; 0</b>Sobreamortiguado: no se pasa, pero llega lento.</div></div>`},
+{t:"8 · Simulación de 24 horas (método de Euler)",ml:"MATLAB líneas 183, 189 y 190",p:[["qₖ₊₁","la cola un instante después"],"=",["qₖ","la cola ahora"],"+",["(λ − μ)","lo que entra menos lo que sale"],"·",["Δt","el paso: 1 segundo"]]},
+{t:"9 · Error relativo porcentual: qué tan lejos queda un resultado",ml:"MATLAB línea 37 y validación en 69 a 76",p:[["error %","qué tanto difiere de la referencia"],"=",[FR("| medido − referencia |","| referencia |"),"la diferencia, en proporción a la referencia"],"·",["100","para pasarlo a porcentaje"]]}
+];
+$("fms").innerHTML=FM.map(f=>`<div class="card fm"><h3>${f.t}<span class="ml">${f.ml}</span></h3><div class="fx">${f.p.map(x=>typeof x=="string"?(x?`<span class="op">${x}</span>`:`<span style="width:30px"></span>`):`<div class="tk"><span class="s">${x[0].startsWith("<")?x[0]:x[0]}</span><span class="a">↑</span><span class="l">${x[1]}</span></div>`).join("")}</div>${f.extra||""}</div>`).join("");
 dibujar1();cargar();reiniciar();
 </script></body></html>
