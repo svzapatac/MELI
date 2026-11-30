@@ -33,6 +33,16 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .ctl{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:6px 0}.ctl b{text-align:right;color:var(--navy)}input[type=range]{accent-color:var(--blue)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.cardk{background:#fff;border:1px solid #e4e4e4;padding:8px 12px;border-radius:6px}.cardk small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase}.cardk span{font-weight:700;font-size:17px;color:var(--navy)}
 .verdict{padding:10px 14px;font-weight:600;border-left:5px solid;border-radius:4px}.verdict.ok{border-color:var(--ok);background:#e6f6ed}.verdict.bad{border-color:var(--bad);background:#fdecee}
+.shop{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}@media(max-width:1000px){.shop{grid-template-columns:repeat(3,1fr)}}
+.prod{position:relative;border:1px solid #e4e4e4;border-radius:8px;padding:10px 6px;text-align:center;background:#fff;transition:box-shadow .25s,border-color .25s}
+.prod .em{font-size:40px;line-height:1.2}.prod b{display:block;font-size:13px}.prod small{color:#777;font-size:11.5px;display:block}.prod .en{color:#00a650;font-weight:700;font-size:12px}
+.prod.look{border-color:#3483fa;box-shadow:0 0 0 3px rgba(52,131,250,.28)}.prod.pay{border-color:#00a650;box-shadow:0 0 0 3px rgba(0,166,80,.3)}
+.fly{position:absolute;left:50%;top:18%;font-weight:700;color:#00a650;pointer-events:none;white-space:nowrap;animation:up 1s ease-out forwards}
+@keyframes up{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-52px)}}
+.shopbar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fffdea;border:1px solid #f0e68c;border-radius:8px;padding:8px 14px;margin-bottom:10px}
+.shopbar .it{font-weight:700;color:#2d3277;font-variant-numeric:tabular-nums}.shopbar .it span{font-size:18px}.bump{animation:bump .25s}@keyframes bump{50%{transform:scale(1.35)}}
+.spin{display:inline-block;animation:sp .6s linear}@keyframes sp{to{transform:rotate(360deg)}}.pulse{animation:bump .5s}
+#toast{margin-left:auto;font-size:12.5px;color:#00a650;font-weight:600;min-height:18px}
 .note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
 </style></head><body>
 <header><div class="top"><img src="assets/mercadolibre.png" alt="Mercado Libre"><div class="tt"><h1>Black Friday en vivo</h1><p>Cola de mensajes RabbitMQ · simulación con regresión lineal y sistemas de segundo orden</p></div></div>
@@ -67,6 +77,9 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 <div class="kpi"><small>Eventos por segundo</small><b id="e_ev">0</b></div>
 <div class="kpi"><small>Mensajes a la cola por segundo</small><b id="e_lam">0</b></div>
 </div>
+<div class="card" style="margin-bottom:12px"><h3>La tienda desde el punto de vista de los usuarios <span class="note" style="font-weight:400">· cada acción simulada se ve aquí</span></h3>
+<div class="shopbar"><span class="it">🛒 Carritos: <span id="s_car">0</span></span><span class="it">✔ Pedidos pagados: <span id="s_pag">0</span></span><span class="it"><span id="s_rel" style="font-size:16px">↻</span> Recargas: <span id="s_nrel">0</span></span><span class="it"><span id="s_eli" style="font-size:16px">💬</span> Mensajes a Eli: <span id="s_neli">0</span></span><span id="toast"></span></div>
+<div class="shop" id="shop"></div></div>
 <div class="cols">
 <div class="card"><h3>Usuarios en la tienda <span class="note" style="font-weight:400">· cada punto representa un grupo de personas</span></h3><canvas id="c_users" height="300"></canvas><div id="leyenda" class="note" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap"></div></div>
 <div style="display:grid;gap:12px;grid-template-rows:auto auto">
@@ -183,12 +196,25 @@ window.addEventListener("resize",()=>{if(S&&($("v2").classList.contains("on")||$
 /* ================= USUARIOS Y EVENTOS ================= */
 const TIPOS=[{n:"Ver producto",w:1,r:6,c:"#3483fa",t:"vio un producto"},{n:"Recargar página",w:1,r:1.5,c:"#9aa0b5",t:"recargó la página"},{n:"Añadir al carrito",w:2,r:0.8,c:"#e6a800",t:"añadió al carrito"},{n:"Pagar",w:4,r:0.15,c:"#00a650",t:"pagó su pedido"},{n:"Abrir soporte",w:1,r:0.1,c:"#7c5cc4",t:"abrió el chat de soporte"},{n:"Mensaje a Eli",w:3,r:0.7,c:"#ff7733",t:"escribió a Eli"}];
 const PREG={Electronica:["¿El celular viene con garantía?","¿Cuándo llega mi televisor?","¿Tienen cargador compatible?","¿Puedo pagar en cuotas?"],Moda:["¿Hay talla M en azul?","¿Puedo cambiar la prenda?","¿Cuánto cuesta el envío?","¿Aplica el descuento de hoy?"],Hogar:["¿La nevera incluye instalación?","¿Qué medidas tiene el sofá?","¿Hacen entrega mañana?","¿Tiene garantía el colchón?"]};
+
+const PROD={Electronica:[["📱","Celular","$ 1.299.000"],["📺","Televisor 55\"","$ 1.899.000"],["🎧","Audífonos","$ 249.000"],["💻","Portátil","$ 2.499.000"],["⌚","Reloj inteligente","$ 599.000"],["🎮","Consola","$ 2.199.000"]],Moda:[["👟","Tenis","$ 289.000"],["👕","Camiseta","$ 59.000"],["👜","Bolso","$ 149.000"],["🧥","Chaqueta","$ 239.000"],["👗","Vestido","$ 179.000"],["🕶️","Gafas","$ 99.000"]],Hogar:[["🛋️","Sofá","$ 1.399.000"],["🛏️","Colchón","$ 999.000"],["🍳","Sartén","$ 79.000"],["🧊","Nevera","$ 2.699.000"],["💡","Lámpara","$ 89.000"],["🪴","Matera","$ 45.000"]]};
+let PS=[0,0,0,0,0,0],PST=0,tt0=0;
+function iniTienda(){const p=PROD[S.tn.nombre]||PROD.Electronica;PS=[0,0,0,0,0,0];PST=0;$("shop").innerHTML=p.map((x,i)=>`<div class="prod" id="pr${i}"><div class="em">${x[0]}</div><b>${x[1]}</b><small>${x[2]}</small><span class="en" id="pc${i}">0 en carritos</span></div>`).join("");$("toast").textContent=""}
+function animTienda(i,u){const k=Math.floor(Math.random()*6),el=$("pr"+k);if(!el)return;
+ if(i==0){el.classList.add("look");setTimeout(()=>el.classList.remove("look"),350)}
+ else if(i==2){PS[k]++;PST++;const s=document.createElement("span");s.className="fly";s.textContent="+1 🛒";el.appendChild(s);setTimeout(()=>s.remove(),1000);bump("s_car")}
+ else if(i==1){const r=$("s_rel");r.classList.remove("spin");void r.offsetWidth;r.classList.add("spin")}
+ else if(i==3){el.classList.add("pay");setTimeout(()=>el.classList.remove("pay"),600);const t=$("toast");t.textContent="✔ Pedido pagado · usuario #"+u+" · "+PROD[S.tn.nombre][k][1];clearTimeout(tt0);tt0=setTimeout(()=>t.textContent="",1800);bump("s_pag")}
+ else if(i==5||i==4){const e=$("s_eli");e.classList.remove("pulse");void e.offsetWidth;e.classList.add("pulse")}}
+function bump(id){const e=$(id);e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}
+function pintarTienda(){const ev=S.ev;$("s_car").textContent=f(ev.cnt[2],0);$("s_pag").textContent=f(ev.cnt[3],0);$("s_nrel").textContent=f(ev.cnt[1],0);$("s_neli").textContent=f(ev.cnt[5],0);
+ for(let k=0;k<6;k++){const e=$("pc"+k);if(e)e.textContent=f(PST?ev.cnt[2]*PS[k]/PST:0,0)+" en carritos"}}
 function kmean(){return TIPOS.reduce((s,x)=>s+x.r*x.w,0)/60}
 function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random())}
 function pois(m){if(m<=0)return 0;if(m>30)return Math.max(0,Math.round(m+Math.sqrt(m)*gauss()));let L=Math.exp(-m),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
 let DOTS=[],FEED=[],CHAT=[],NMAX=1,tAcc=0,ultChat=0;
 function elegirTipo(){const tot=TIPOS.reduce((s,x)=>s+x.r,0);let u=Math.random()*tot;for(let i=0;i<TIPOS.length;i++){u-=TIPOS[i].r;if(u<=0)return i}return 0}
-function iniEv(){const t=S.tn;NMAX=(Math.max(...t.lambda)+RAF)/kmean();DOTS=Array.from({length:200},()=>({a:0,f:0}));FEED=[];CHAT=[];ultChat=0;
+function iniEv(){iniTienda();const t=S.tn;NMAX=(Math.max(...t.lambda)+RAF)/kmean();DOTS=Array.from({length:200},()=>({a:0,f:0}));FEED=[];CHAT=[];ultChat=0;
  S.ev={cnt:TIPOS.map(()=>0),min:TIPOS.map(()=>0),last:TIPOS.map(()=>0)};S.N=0;S.lamNow=null;S.hist.ev=TIPOS.map(()=>[]);S.hist.N=[];
  $("leyenda").innerHTML=TIPOS.map(x=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${x.c};margin-right:4px"></i>${x.n}</span>`).join("");tablaEv()}
 function tablaEv(){const ev=S?S.ev:null,tot=ev?ev.cnt.reduce((s,c,i)=>s+c*TIPOS[i].w,0):0;
@@ -208,13 +234,13 @@ function pintarEv(dtr){if(!S||!S.ev)return;const L=S.L,M=S.M;
   else{c.fillStyle="#efefef";c.arc(x,y,8,0,6.28);c.fill()}});
  // registro y chat
  if(dtr>0&&act>0){tAcc+=dtr;let n=Math.min(3,Math.floor(tAcc/0.12));if(n>0)tAcc=0;
-  while(n-->0){const i=elegirTipo(),x=TIPOS[i],u=1+Math.floor(Math.random()*Math.max(1,S.N));
+  while(n-->0){const i=elegirTipo(),x=TIPOS[i],u=1+Math.floor(Math.random()*Math.max(1,S.N));animTienda(i,u);
    FEED.unshift(`<span style="color:#999">${hhmm(S.t)}:${String(S.t%60).padStart(2,"0")}</span> <span style="color:${x.c}">●</span> usuario #${u} ${x.t} <span style="color:#999">→ ${x.w} msg</span>`);
    if(i==5&&performance.now()-ultChat>900){ultChat=performance.now();const a=L.auto,lleno=a.q>=M.Bmax*0.98;const lat=a.w+1.5;
     const q=PREG[S.tn.nombre]||PREG.Electronica;CHAT.unshift({u:q[Math.floor(Math.random()*q.length)],lat,lleno,id:u});if(CHAT.length>3)CHAT.pop()}}
   FEED=FEED.slice(0,11);$("feed").innerHTML=FEED.join("<br>");
   $("chat").innerHTML=CHAT.map(m=>`<div style="margin-bottom:8px"><div style="background:#eef3ff;border-radius:10px 10px 10px 2px;padding:5px 10px;display:inline-block;max-width:92%"><b style="color:#2d3277">Usuario #${m.id}</b>: ${m.u}</div><br><div style="background:${m.lleno?"#fdecee":"#e6f6ed"};border-radius:10px 10px 2px 10px;padding:5px 10px;display:inline-block;margin-top:3px;float:right;max-width:92%"><b style="color:${m.lleno?"#f23d4f":"#00a650"}">Eli</b>: ${m.lleno?"Sin respuesta: la cola está llena":"respondió en "+f(m.lat,1)+" s"}</div><div style="clear:both"></div></div>`).join("")}
- tablaEvSuave();apilado()}
+ pintarTienda();tablaEvSuave();apilado()}
 let tTab=0;function tablaEvSuave(){const n=performance.now();if(n-tTab<500)return;tTab=n;const act=document.activeElement;if(act&&act.tagName=="INPUT"&&$("tevt").contains(act))return;tablaEv()}
 function apilado(){const cv=$("c_ev"),c=cv.getContext("2d"),W=cv.width=cv.clientWidth*2||800,H=cv.height=440,H0=S.hist,m={l:64,r:12,t:12,b:34},pw=W-m.l-m.r,ph=H-m.t-m.b;c.clearRect(0,0,W,H);
  const sr=TIPOS.reduce((s,x)=>s+x.r,0)/60,ymax=NMAX*sr*1.1;c.strokeStyle="#e6e6e6";c.fillStyle="#888";c.font="20px Segoe UI";
