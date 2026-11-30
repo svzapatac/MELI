@@ -113,7 +113,8 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 <div class="ctl"><label>Ventana regresión</label><input type="range" id="sm" min="0" max="8" step="0.5" oninput="act()"><b id="vm"></b></div>
 <div class="ctl"><label>Derivativo d</label><input type="range" id="sd" min="0" max="10" step="0.1" oninput="act()"><b id="vd"></b></div></div><div>
 <div class="ctl"><label>Arranque τ (s)</label><input type="range" id="st" min="5" max="80" step="1" oninput="act()"><b id="vt"></b></div>
-<div class="ctl"><label>Ganancia g (1/s)</label><input type="range" id="sg" min="0.02" max="0.5" step="0.01" oninput="act()"><b id="vg"></b></div></div></div>
+<div class="ctl"><label>Ganancia g (1/s)</label><input type="range" id="sg" min="0.02" max="0.5" step="0.01" oninput="act()"><b id="vg"></b></div>
+<div class="ctl"><label>Tráfico (× los datos)</label><input type="range" id="sk" min="0.5" max="2" step="0.05" oninput="act()"><b id="vk"></b></div></div></div>
 <button class="b" onclick="cargar()">Restablecer valores del script</button>
 <div class="cards" id="cards"></div><div id="ver" class="verdict"></div></div>
 <div class="cols" style="margin-top:12px"><div class="card"><div id="g2" style="height:340px"></div></div><div class="card"><div id="g3" style="height:340px"></div></div></div>
@@ -261,16 +262,16 @@ function escalon(a,b,c,F,t){const disc=b*b-4*a*c,yp=F/c,z0=-yp,tol=1e-9*(b*b+4*M
  return{y:t.map(fn),caso}}
 const TT=Array.from({length:1201},(_,i)=>i);
 function medir(y,yp){let pk=-1e9,ts=0;for(let i=0;i<y.length;i++){if(y[i]>pk)pk=y[i];if(Math.abs(y[i]-yp)>0.02*Math.abs(yp))ts=i}return[pk,ts]}
-function cargar(){const t=R.tenants[$("t3").value],m=t.modelo;$("sm").value=R.config.margen_h;$("sd").value=m.d_sel;$("st").value=m.tau;$("sg").value=m.g;act();dibujar6()}
-function act(){const t=R.tenants[$("t3").value],M=t.modelo,mar=+$("sm").value,d=+$("sd").value,tau=+$("st").value,g=+$("sg").value;
- $("vm").textContent=mar+" h";$("vd").textContent=d.toFixed(1);$("vt").textContent=tau+" s";$("vg").textContent=g.toFixed(2);
+function cargar(){const t=R.tenants[$("t3").value],m=t.modelo;$("sm").value=R.config.margen_h;$("sd").value=m.d_sel;$("st").value=m.tau;$("sg").value=m.g;$("sk").value=1;act();dibujar6()}
+function act(){const t=R.tenants[$("t3").value],M=t.modelo,mar=+$("sm").value,d=+$("sd").value,tau=+$("st").value,g=+$("sg").value,kt=+$("sk").value,LAM=t.lambda.map(v=>v*kt);
+ $("vk").textContent="×"+kt.toFixed(2);$("vm").textContent=mar+" h";$("vd").textContent=d.toFixed(1);$("vt").textContent=tau+" s";$("vg").textContent=g.toFixed(2);
  const ix=t.hora.map((h,i)=>h<=M.tp-mar?i:-1).filter(i=>i>=0);if(ix.length<2)return;
- const [m,b]=regresion(ix.map(i=>t.hora[i]),ix.map(i=>t.lambda[i])),lh=m*M.tp+b,F=lh-M.mu0,yp=F/g,bb=1+d,zeta=bb/(2*Math.sqrt(tau*g));
+ const [m,b]=regresion(ix.map(i=>t.hora[i]),ix.map(i=>LAM[i])),lh=m*M.tp+b,F=lh-M.mu0,yp=F/g,bb=1+d,zeta=bb/(2*Math.sqrt(tau*g));
  const r=escalon(tau,bb,g,F,TT),[pk,ts]=medir(r.y,yp),r0=escalon(tau,1,g,F,TT),pk0=medir(r0.y,yp)[0],oom=pk>M.Bmax,Mp=yp>0?(pk-yp)/yp*100:0;
  $("cards").innerHTML=[["λ estimada en el pico",f(lh,0)+" msg/s"],["Exceso F = λ − μ₀",f(F,0)],["Cola de equilibrio yp",f(yp,0)],["Factor ζ",f(zeta,2)],["Tipo",r.caso],["Pico de la cola",f(pk,0)],["Sobreimpulso",f(Math.max(Mp,0),1)+" %"],["Asentamiento",ts+" s"]].map(c=>`<div class="card"><small>${c[0]}</small><span>${c[1]}</span></div>`).join("");
  $("ver").className="verdict "+(oom?"bad":"ok");
  $("ver").textContent=oom?`Con estos valores la cola llega a ${f(pk,0)} mensajes y supera el buffer (${M.Bmax}): riesgo de Out of Memory. Sube d o reduce el retraso de arranque.`:`La cola llega a ${f(pk,0)} mensajes y cabe en el buffer (${M.Bmax}). ${zeta<1?"Hay oscilación; si el pico se acerca al límite, sube d.":zeta>1.5?"No oscila, pero reacciona lento: baja d para asentar más rápido.":"Respuesta sin oscilaciones relevantes."}`;
- Plotly.react("g2",[{x:t.hora,y:t.lambda,mode:"markers",name:"datos",marker:{color:"#b9add3"}},{x:ix.map(i=>t.hora[i]),y:ix.map(i=>t.lambda[i]),mode:"markers",name:"ventana usada",marker:{color:col[0]}},{x:[0,M.tp],y:[b,lh],mode:"lines",name:"recta ajustada",line:{color:col[1],width:3}}],{title:{text:"Regresión de λ(t)",font:{size:14}},xaxis:{title:"hora"},yaxis:{title:"msg/s"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
+ Plotly.react("g2",[{x:t.hora,y:LAM,mode:"markers",name:"datos",marker:{color:"#b9add3"}},{x:ix.map(i=>t.hora[i]),y:ix.map(i=>LAM[i]),mode:"markers",name:"ventana usada",marker:{color:col[0]}},{x:[0,M.tp],y:[b,lh],mode:"lines",name:"recta ajustada",line:{color:col[1],width:3}}],{title:{text:"Regresión de λ(t)",font:{size:14}},xaxis:{title:"hora"},yaxis:{title:"msg/s"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
  Plotly.react("g3",[{x:TT,y:r0.y,name:"d = 0",line:{color:"#b9add3"}},{x:TT,y:r.y,name:"d = "+d.toFixed(1),line:{color:col[0],width:3}},{x:[0,1200],y:[M.Bmax,M.Bmax],name:"Buffer máx.",line:{color:"#b3392f",dash:"dash"}},{x:[0,1200],y:[yp,yp],name:"yp",line:{color:col[1],dash:"dot"}}],{title:{text:"Cola tras una ráfaga (respuesta al escalón)",font:{size:14}},xaxis:{title:"s",range:[0,Math.min(1200,Math.max(200,ts*3))]},yaxis:{title:"mensajes en cola"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
  const ds=[],zs=[],ps=[];for(let k=0;k<=100;k++){const dd=k/10,z=(1+dd)/(2*Math.sqrt(tau*g)),y=escalon(tau,1+dd,g,F,TT).y;ds.push(dd);zs.push(z);ps.push(medir(y,yp)[0])}
  Plotly.react("g4",[{x:zs,y:ps,name:"pico",line:{color:col[0]}},{x:[zs[0],zs[100]],y:[M.Bmax,M.Bmax],name:"Buffer máx.",line:{color:"#b3392f",dash:"dash"}},{x:[zeta],y:[pk],mode:"markers",name:"tu d",marker:{size:12,color:col[1]}}],{title:{text:"Pico de la cola según ζ",font:{size:14}},xaxis:{title:"ζ"},yaxis:{title:"mensajes"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
