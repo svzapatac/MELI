@@ -32,23 +32,23 @@ for k = 1:numel(nombres)
 
     ven = find(h <= tp(k) - margen);
     [m, b, R2] = regresion_lineal(h(ven), lam(ven));
-    lamhat = m * tp(k) + b;  % lambda estimada en el pico = m*tp + b
+    lamhat = m * tp(k) + b;  % Recta de regresion extrapolada: lambda(tp) = m*tp + b
     lampico = lam(find(h == tp(k), 1));
-    errpico = abs(lamhat - lampico) / lampico * 100;  % error relativo % del pico
+    errpico = abs(lamhat - lampico) / lampico * 100;  % error relativo  % Error relativo porcentual del pico estimado
     fprintf('lambda(t) = %.3f*t + %.2f  (R2 = %.4f)\n', m, b, R2);
     fprintf('Pico estimado %.1f vs medido %.1f msg/s (error %.2f %%)\n', lamhat, lampico, errpico);
 
-    F  = lamhat - mu0(k);  % F = lambda_est - mu0
-    yp = F / g(k);  % yp = F/g, cola de equilibrio
+    F  = lamhat - mu0(k);  % Exceso de demanda: F = lambda_est - mu0
+    yp = F / g(k);  % Cola de equilibrio (solucion particular): yp = F/g
     zs = zeros(size(dscan)); pk = zs; ts = zs;
     mejor = 0;
     for j = 1:numel(dscan)
-        bb = 1 + dscan(j);  % b = 1 + d
-        zs(j) = bb / (2 * sqrt(tau(k) * g(k)));  % zeta = (1+d)/(2*sqrt(tau*g))
+        bb = 1 + dscan(j);  % Coeficiente b de la ecuacion de 2do orden: b = 1 + d
+        zs(j) = bb / (2 * sqrt(tau(k) * g(k)));  % Factor de amortiguamiento: zeta = (1+d)/(2*sqrt(tau*g))
         y = respuesta_escalon(tau(k), bb, g(k), F, tt);
         pk(j) = maximo(y);
         ts(j) = asentamiento(tt, y, yp, tolband);
-        if pk(j) <= Bmax(k) && (mejor == 0 || ts(j) < ts(mejor)); mejor = j; end  % se queda con el menor ts cuyo pico <= Bmax
+        if pk(j) <= Bmax(k) && (mejor == 0 || ts(j) < ts(mejor)); mejor = j; end  % Criterio de seleccion: menor tiempo de asentamiento con pico <= Bmax
     end
     if mejor == 0; mejor = numel(dscan); fprintf('AVISO: ningún d evita superar Bmax; se usa el máximo.\n'); end
     dsel = dscan(mejor);
@@ -118,13 +118,13 @@ function r = ternario(c, a, b)
 end
 
 function [m, b, R2] = regresion_lineal(x, y)
-    n = numel(x); sx = 0; sy = 0; sxy = 0; sxx = 0;  % sumas para las ecuaciones normales
+    n = numel(x); sx = 0; sy = 0; sxy = 0; sxx = 0;  % Sumas de las ecuaciones normales (Sx, Sy, Sxy, Sxx)
     for i = 1:n
         sx = sx + x(i); sy = sy + y(i); sxy = sxy + x(i) * y(i); sxx = sxx + x(i)^2;
     end
-    m = (n * sxy - sx * sy) / (n * sxx - sx^2);  % m = (n*Sxy - Sx*Sy)/(n*Sxx - Sx^2)
-    b = (sy - m * sx) / n;  % b = (Sy - m*Sx)/n
-    ybar = sy / n; sse = 0; sst = 0;  % R2 = 1 - SSE/SST
+    m = (n * sxy - sx * sy) / (n * sxx - sx^2);  % Ecuaciones normales, pendiente: m = (n*Sxy - Sx*Sy)/(n*Sxx - Sx^2)
+    b = (sy - m * sx) / n;  % Ecuaciones normales, intercepto: b = (Sy - m*Sx)/n
+    ybar = sy / n; sse = 0; sst = 0;  % Coeficiente de determinacion: R2 = 1 - SSE/SST
     for i = 1:n
         sse = sse + (y(i) - (m * x(i) + b))^2; sst = sst + (y(i) - ybar)^2;
     end
@@ -132,19 +132,19 @@ function [m, b, R2] = regresion_lineal(x, y)
 end
 
 function y = respuesta_escalon(a, b, c, F, t)
-    disc = b^2 - 4 * a * c;  yp = F / c;  z0 = -yp;  % discriminante: b^2 - 4ac
+    disc = b^2 - 4 * a * c;  yp = F / c;  z0 = -yp;  % Discriminante: Delta = b^2 - 4*a*c, y yp = F/c
     tol = 1e-9 * (b^2 + 4 * abs(a * c));
     y = zeros(size(t));
     if disc > tol
-        r1 = (-b + sqrt(disc)) / (2 * a); r2 = (-b - sqrt(disc)) / (2 * a);
+        r1 = (-b + sqrt(disc)) / (2 * a); r2 = (-b - sqrt(disc)) / (2 * a);  % Sobreamortiguado (Delta>0): raices reales r1, r2 = (-b +- sqrt(Delta))/(2a)
         C1 = (-r2 * z0) / (r1 - r2); C2 = (r1 * z0) / (r1 - r2);
-        for i = 1:numel(t); y(i) = yp + C1 * exp(r1 * t(i)) + C2 * exp(r2 * t(i)); end
+        for i = 1:numel(t); y(i) = yp + C1 * exp(r1 * t(i)) + C2 * exp(r2 * t(i)); end  % Sobreamortiguado: y = yp + C1*e^(r1*t) + C2*e^(r2*t)
     elseif abs(disc) <= tol
-        r = -b / (2 * a); C1 = z0; C2 = -r * z0;
-        for i = 1:numel(t); y(i) = yp + (C1 + C2 * t(i)) * exp(r * t(i)); end
+        r = -b / (2 * a); C1 = z0; C2 = -r * z0;  % Critico (Delta=0): raiz doble r = -b/(2a)
+        for i = 1:numel(t); y(i) = yp + (C1 + C2 * t(i)) * exp(r * t(i)); end  % Critico: y = yp + (C1 + C2*t)*e^(r*t)
     else
-        al = -b / (2 * a); be = sqrt(-disc) / (2 * a); C1 = z0; C2 = (-al * z0) / be;
-        for i = 1:numel(t); y(i) = yp + exp(al * t(i)) * (C1 * cos(be * t(i)) + C2 * sin(be * t(i))); end
+        al = -b / (2 * a); be = sqrt(-disc) / (2 * a); C1 = z0; C2 = (-al * z0) / be;  % Subamortiguado (Delta<0): alfa = -b/(2a), beta = sqrt(-Delta)/(2a)
+        for i = 1:numel(t); y(i) = yp + exp(al * t(i)) * (C1 * cos(be * t(i)) + C2 * sin(be * t(i))); end  % Subamortiguado: y = yp + e^(alfa*t)*(C1*cos(beta*t) + C2*sin(beta*t))
     end
 end
 
@@ -178,16 +178,16 @@ function R = simular_dia(lamg, mu0, Bmax, tau, g, d, modo, dt)
     for i = 1:N
         lam = lamg(i);
         if modo == 1
-            perd = perd + max(0, lam - mu0) * dt;  % api: el exceso se pierde
+            perd = perd + max(0, lam - mu0) * dt;  % Modo 1, API directa: lo que excede mu0 se pierde
         elseif modo == 2
-            q = max(q + (lam - mu0) * dt, 0);  % cola fija: q = q + (lam - mu0)*dt
+            q = max(q + (lam - mu0) * dt, 0);  % Modo 2, cola fija (Euler): q = q + (lambda - mu0)*dt
             if q > Bmax; perd = perd + (q - Bmax); q = Bmax; end
             mu = mu0;
         else
-            qd = lam - mu;  % q' = lam - mu
-            mut = mu0 + g * q + d * qd;  % mu objetivo = mu0 + g*q + d*q'
-            q = max(q + qd * dt, 0);  % Euler de q
-            mu = max(mu + (mut - mu) / tau * dt, 0);  % Euler de mu con retardo tau
+            qd = lam - mu;  % Modo 3, balance de la cola: q' = lambda - mu
+            mut = mu0 + g * q + d * qd;  % Modo 3, objetivo del autoescalador: mu* = mu0 + g*q + d*q'
+            q = max(q + qd * dt, 0);  % Modo 3, Euler para la cola: q = q + q'*dt
+            mu = max(mu + (mut - mu) / tau * dt, 0);  % Modo 3, Euler con retardo: mu = mu + (mu* - mu)/tau*dt
             if q > Bmax; perd = perd + (q - Bmax); q = Bmax; end
         end
         if q > qmax; qmax = q; end
