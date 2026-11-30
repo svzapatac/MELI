@@ -48,6 +48,7 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .tk{display:flex;flex-direction:column;align-items:center;max-width:150px;margin:0 6px}.tk .s{font:600 32px/40px Georgia,serif;color:var(--navy);white-space:nowrap}
 .tk .a{color:var(--blue);font-size:22px;line-height:18px}.tk .l{font-size:12.5px;text-align:center;color:#444;line-height:1.25}
 .op{font:32px/40px Georgia,serif;color:#888;padding:0 4px}.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:24px;line-height:1.3}.fr i{font-style:normal;padding:0 6px}.fr i:first-child{border-bottom:2px solid var(--navy)}
+.mc{margin-top:10px;border-top:1px dashed #ccc;padding-top:8px;font-size:13px}.mc b{color:var(--navy)}.mc div{display:flex;gap:10px;align-items:baseline;margin-top:4px}.mc span{color:var(--blue);font-weight:700;min-width:78px}.mc code{background:#f0f0f5;padding:2px 8px;font-size:13px;white-space:pre-wrap}
 .fcase{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.fcase div{border:1px solid #e4e4e4;border-radius:6px;padding:8px 10px;font-size:13px}.fcase b{display:block;font-size:20px;color:var(--navy)}
 .note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
 </style></head><body>
@@ -291,6 +292,19 @@ $("tab3").innerHTML="<tr><th>Tenant</th><th>R² regresión</th><th>Error pico λ
 
 
 const FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const MC=[
+[[125,"m = (n * sxy - sx * sy) / (n * sxx - sx^2);"],[126,"b = (sy - m * sx) / n;"],[35,"lamhat = m * tp(k) + b;"]],
+[[121,"n = numel(x); sx = 0; sy = 0; sxy = 0; sxx = 0;"],[125,"m = (n * sxy - sx * sy) / (n * sxx - sx^2);"],[126,"b = (sy - m * sx) / n;"]],
+[[35,"lamhat = m * tp(k) + b;"],[41,"F  = lamhat - mu0(k);"],[37,"errpico = abs(lamhat - lampico) / lampico * 100;"]],
+[[187,"qd = lam - mu;"]],
+[[188,"mut = mu0 + g * q + d * qd;"]],
+[[190,"mu = max(mu + (mut - mu) / tau * dt, 0);"]],
+[[46,"bb = 1 + dscan(j);"],[48,"y = respuesta_escalon(tau(k), bb, g(k), F, tt);"],[135,"disc = b^2 - 4 * a * c;  yp = F / c;  z0 = -yp;"]],
+[[42,"yp = F / g(k);"],[47,"zs(j) = bb / (2 * sqrt(tau(k) * g(k)));"]],
+[[135,"disc = b^2 - 4 * a * c;"],[139,"r1 = (-b + sqrt(disc)) / (2 * a); r2 = (-b - sqrt(disc)) / (2 * a);"],[146,"al = -b / (2 * a); be = sqrt(-disc) / (2 * a); ..."],[147,"y(i) = yp + exp(al * t(i)) * (C1 * cos(be * t(i)) + C2 * sin(be * t(i)));"]],
+[[183,"q = max(q + (lam - mu0) * dt, 0);   % cola fija"],[189,"q = max(q + qd * dt, 0);   % autoescalada"]],
+[[37,"errpico = abs(lamhat - lampico) / lampico * 100;"],[70,"err_m = abs(m - pf(1)) / abs(pf(1)) * 100;"],[75,"err_ode = max(abs(ya' - Yo(:, 1))) / abs(yp) * 100;"]]
+];
 const FM=[
 {t:"1 · Recta de regresión: estima cuántos mensajes llegan",ml:"MATLAB líneas 125 y 126",p:[["λ(t)","mensajes que llegan por segundo a la hora t"],"=",["m","pendiente: cuántos mensajes/s más llegan cada hora"],"·",["t","la hora del día"],"+",["b","mensajes/s a la hora 0"]]},
 {t:"   cómo salen m y b (ecuaciones normales)",ml:"MATLAB líneas 121 a 126",p:[["m","pendiente"],"=",[FR("n·Σxy − Σx·Σy","n·Σx² − (Σx)²"),"se arma con sumas de los datos: x son las horas, y los mensajes/s, n cuántos datos"],"",["b","punto de partida"],"=",[FR("Σy − m·Σx","n"),"lo que falta para que la recta pase por el centro de los datos"]]},
@@ -304,6 +318,6 @@ const FM=[
 {t:"8 · Simulación de 24 horas (método de Euler)",ml:"MATLAB líneas 183, 189 y 190",p:[["qₖ₊₁","la cola un instante después"],"=",["qₖ","la cola ahora"],"+",["(λ − μ)","lo que entra menos lo que sale"],"·",["Δt","el paso: 1 segundo"]]},
 {t:"9 · Error relativo porcentual: qué tan lejos queda un resultado",ml:"MATLAB línea 37 y validación en 69 a 76",p:[["error %","qué tanto difiere de la referencia"],"=",[FR("| medido − referencia |","| referencia |"),"la diferencia, en proporción a la referencia"],"·",["100","para pasarlo a porcentaje"]]}
 ];
-$("fms").innerHTML=FM.map(f=>`<div class="card fm"><h3>${f.t}<span class="ml">${f.ml}</span></h3><div class="fx">${f.p.map(x=>typeof x=="string"?(x?`<span class="op">${x}</span>`:`<span style="width:30px"></span>`):`<div class="tk"><span class="s">${x[0].startsWith("<")?x[0]:x[0]}</span><span class="a">↑</span><span class="l">${x[1]}</span></div>`).join("")}</div>${f.extra||""}</div>`).join("");
+$("fms").innerHTML=FM.map((f,i)=>`<div class="card fm"><h3>${f.t}<span class="ml">${f.ml}</span></h3><div class="fx">${f.p.map(x=>typeof x=="string"?(x?`<span class="op">${x}</span>`:`<span style="width:30px"></span>`):`<div class="tk"><span class="s">${x[0].startsWith("<")?x[0]:x[0]}</span><span class="a">↑</span><span class="l">${x[1]}</span></div>`).join("")}</div>${f.extra||""}<div class="mc"><b>En MATLAB (proyecto11_colas.m):</b>${(MC[i]||[]).map(c=>`<div><span>línea ${c[0]}</span><code>${c[1].replace(/&/g,"&amp;").replace(/</g,"&lt;")}</code></div>`).join("")}</div></div>`).join("");
 dibujar1();cargar();reiniciar();
 </script></body></html>
