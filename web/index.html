@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MELI · Black Friday en vivo</title>
+<script src="plotly.min.js"></script>
+<script src="resultados.js"></script>
+<style>
+:root{--y:#ffe600;--navy:#2d3277;--blue:#3483fa;--bg:#ededed;--card:#fff;--ink:#333;--mut:#777;--ok:#00a650;--bad:#f23d4f;--warn:#ff7733}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Proxima Nova","Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--y);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.top{max-width:1320px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.top img{height:50px;display:block}.top .tt{border-left:2px solid rgba(45,50,119,.35);padding-left:20px}
+.top h1{margin:0;font-size:19px;font-weight:700;color:var(--navy)}.top p{margin:0;color:#4a4a4a;font-size:12.5px}
+nav{max-width:1320px;margin:auto;padding:0 24px;display:flex;gap:2px}
+nav button{border:0;background:none;padding:9px 18px;font:600 13.5px inherit;color:#555;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--navy);border-color:var(--navy);background:rgba(255,255,255,.4)}
+main{max-width:1320px;margin:auto;padding:18px 24px 60px}.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.15);padding:16px 18px}
+h2{font-size:18px;margin:22px 0 10px;color:var(--navy)}h3{font-size:14px;margin:0 0 8px;color:var(--navy)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.node{border:2px solid var(--navy);background:#fff;padding:7px 12px;font-weight:600;border-radius:4px;color:var(--navy)}.arr{color:var(--blue);font-size:20px}
+.side{border-left:4px solid var(--blue);padding:4px 12px;margin:8px 0;background:#f7faff}
+select,button.b{padding:7px 12px;border:1px solid #bbb;border-radius:6px;background:#fff;font:inherit;cursor:pointer}
+button.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}button.y{background:var(--y);border-color:#d8c800;color:var(--navy);font-weight:700}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar label{color:var(--mut);font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.15);padding:10px 14px}.kpi small{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block}.kpi b{font-size:24px;color:var(--navy);font-variant-numeric:tabular-nums}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:1000px){.lanes{grid-template-columns:1fr}}
+.lane h3{display:flex;justify-content:space-between;align-items:center}.tag{font-size:11px;padding:2px 8px;border-radius:10px;color:#fff;font-weight:600}
+canvas{width:100%;display:block;border-radius:4px;background:#f7f7f9}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:8px;font-size:12.5px}.nums span{color:var(--mut)}.nums b{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.end{display:none;margin-top:12px;border-left:5px solid var(--ok)}.end.on{display:block}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{color:var(--navy);border-bottom:2px solid var(--y);text-align:right;padding:6px 8px;background:#fffdea}td{border-bottom:1px solid #eee;padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.ctl{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:6px 0}.ctl b{text-align:right;color:var(--navy)}input[type=range]{accent-color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.cardk{background:#fff;border:1px solid #e4e4e4;padding:8px 12px;border-radius:6px}.cardk small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase}.cardk span{font-weight:700;font-size:17px;color:var(--navy)}
+.verdict{padding:10px 14px;font-weight:600;border-left:5px solid;border-radius:4px}.verdict.ok{border-color:var(--ok);background:#e6f6ed}.verdict.bad{border-color:var(--bad);background:#fdecee}
+.note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
+</style></head><body>
+<header><div class="top"><img src="assets/mercadolibre.png" alt="Mercado Libre"><div class="tt"><h1>Black Friday en vivo</h1><p>Cola de mensajes RabbitMQ · simulación con regresión lineal y sistemas de segundo orden</p></div></div>
+<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Simulación en vivo</button><button id="b3" onclick="ver(3)">3 · Análisis y ajuste</button></nav></header>
+<main>
+<section id="v1" class="view on">
+<div class="card"><h3>El caso</h3>
+<p>En un Black Friday, los clientes escriben por WhatsApp a las tiendas. Elius recibe cada mensaje por un webhook y lo procesa (agente, pagos, catálogo). Si llegan más mensajes por segundo (<b>λ</b>) de los que se procesan (<b>μ</b>), la fila crece hasta agotar la memoria.</p>
+<div class="flow"><div class="node">WhatsApp</div><span class="arr">→</span><div class="node">Webhook / API</div><span class="arr">→</span><div class="node">Cola RabbitMQ (buffer)</div><span class="arr">→</span><div class="node">Workers</div></div>
+<div class="cols"><div class="side"><b>API directa.</b> Sin cola: lo que excede la capacidad μ se rechaza o expira.</div><div class="side"><b>Cola RabbitMQ.</b> El exceso espera en el buffer; absorbe ráfagas cortas, pero si se llena también se pierde.</div></div>
+<div class="side"><b>Cola + autoescalado.</b> Se agregan workers según el tamaño de la cola. Con la derivada como amortiguamiento queda un sistema de segundo orden: <code>τ·q'' + (1+d)·q' + g·q = λ − μ₀</code></div></div>
+<h2>Datos crudos de tráfico (sintéticos)</h2>
+<div class="card"><p class="note">Generados para el escenario: subida progresiva, pico, caída y ruido de ±4 %. No son datos reales de ninguna empresa.</p>
+<p>Tenant: <select id="t1" onchange="dibujar1()"></select></p><div id="g1" style="height:360px"></div></div>
+<h2>Los tres tenants</h2><div class="card"><table id="tab1"></table></div>
+</section>
+
+<section id="v2" class="view">
+<div class="card bar">
+<label>Tenant</label><select id="t2" onchange="reiniciar()"></select>
+<label>Velocidad</label><select id="vel" onchange="setVel()"><option value="900">900× (96 s el día)</option><option value="1800" selected>1800× (48 s)</option><option value="3600">3600× (24 s)</option><option value="7200">7200× (12 s)</option></select>
+<label>Autoescalado</label><select id="dmode" onchange="reiniciar()"><option value="sel">con d elegido</option><option value="0">con d = 0</option></select>
+<label>Conversión a pedido</label><select id="conv" onchange="pintar()"><option value="0.03">3 %</option><option value="0.05" selected>5 %</option><option value="0.08">8 %</option></select>
+<span style="flex:1"></span>
+<button class="b p" id="play" onclick="alternar()">▶ Iniciar</button>
+<button class="b y" onclick="rafaga()">⚡ Flash sale (+<span id="ramp">60</span> msg/s, 30 min)</button>
+<button class="b" onclick="reiniciar()">↺ Reiniciar</button>
+</div>
+<div class="kpis">
+<div class="kpi"><small>Hora del Black Friday</small><b id="k_hora">00:00</b></div>
+<div class="kpi"><small>Mensajes por segundo (λ)</small><b id="k_lam">0</b></div>
+<div class="kpi"><small>Mensajes recibidos</small><b id="k_rec">0</b></div>
+<div class="kpi"><small>Pedidos estimados (supuesto)</small><b id="k_ped">0</b></div>
+</div>
+<div class="lanes" id="lanes"></div>
+<div class="cols" style="margin-top:12px"><div class="card"><h3>Demanda (λ) y capacidad (μ)</h3><canvas id="c_lam" height="200"></canvas></div><div class="card"><h3>Mensajes en la cola</h3><canvas id="c_q" height="200"></canvas></div></div>
+<div class="card end" id="fin"><h3>Fin del día: ¿qué pasó?</h3><table id="tabfin"></table><p style="margin:10px 0 0"><button class="b p" onclick="ver(3)">Ver el análisis y el ajuste del amortiguamiento →</button></p></div>
+<p class="note">La simulación usa el mismo modelo que el script MATLAB (Euler, paso de 1 s simulado). Los pedidos son una estimación con la conversión elegida: no son datos reales.</p>
+</section>
+
+<section id="v3" class="view">
+<div class="card"><h3>Análisis y ajuste</h3>
+<p>Tenant: <select id="t3" onchange="cargar()"></select> <span class="note">Mueve las barras: todo se recalcula con las mismas fórmulas del script MATLAB.</span></p>
+<div class="cols"><div>
+<div class="ctl"><label>Ventana regresión</label><input type="range" id="sm" min="0" max="8" step="0.5" oninput="act()"><b id="vm"></b></div>
+<div class="ctl"><label>Derivativo d</label><input type="range" id="sd" min="0" max="10" step="0.1" oninput="act()"><b id="vd"></b></div></div><div>
+<div class="ctl"><label>Arranque τ (s)</label><input type="range" id="st" min="5" max="80" step="1" oninput="act()"><b id="vt"></b></div>
+<div class="ctl"><label>Ganancia g (1/s)</label><input type="range" id="sg" min="0.02" max="0.5" step="0.01" oninput="act()"><b id="vg"></b></div></div></div>
+<button class="b" onclick="cargar()">Restablecer valores del script</button>
+<div class="cards" id="cards"></div><div id="ver" class="verdict"></div></div>
+<div class="cols" style="margin-top:12px"><div class="card"><div id="g2" style="height:340px"></div></div><div class="card"><div id="g3" style="height:340px"></div></div></div>
+<div class="cols" style="margin-top:12px"><div class="card"><div id="g4" style="height:320px"></div></div><div class="card"><div id="g5" style="height:320px"></div></div></div>
+<h2>24 horas simuladas (resultado exportado)</h2>
+<div class="card"><div id="g6" style="height:360px"></div><table id="tab2"></table></div>
+<h2>Validación con funciones nativas</h2><div class="card"><table id="tab3"></table></div>
+</section>
+</main>
+<script>
+const R=RESULTADOS,$=id=>document.getElementById(id),col=["#2d3277","#3483fa","#e6a800","#00a650"],f=(x,n=1)=>Number(x).toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
+function ver(n){[1,2,3].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});window.dispatchEvent(new Event("resize"));if(n==3)act();if(n!=2&&corriendo)alternar();}
+R.tenants.forEach((t,i)=>{["t1","t2","t3"].forEach(s=>{const o=document.createElement("option");o.value=i;o.textContent=t.nombre;$(s).appendChild(o)})});
+const PL={responsive:true,displayModeBar:false};
+function dibujar1(){const t=R.tenants[$("t1").value];Plotly.newPlot("g1",[{x:t.hora,y:t.lambda,mode:"lines+markers",name:"λ medida",line:{color:col[0]}},{x:[0,24],y:[t.modelo.mu0,t.modelo.mu0],mode:"lines",name:"capacidad base μ₀",line:{color:col[2],dash:"dash"}}],{xaxis:{title:"Hora del día (Black Friday)"},yaxis:{title:"Mensajes por segundo"},margin:{t:20},legend:{orientation:"h",y:-0.25}},PL)}
+$("tab1").innerHTML="<tr><th>Tenant</th><th>Pico (hora)</th><th>λ en el pico (msg/s)</th><th>Capacidad μ₀</th><th>Buffer máx. (msgs)</th></tr>"+R.tenants.map(t=>`<tr><td>${t.nombre}</td><td>${t.modelo.tp}</td><td>${f(t.reg.lambda_pico_real,0)}</td><td>${t.modelo.mu0}</td><td>${t.modelo.Bmax}</td></tr>`).join("");
+
+/* ================= SIMULACIÓN EN VIVO ================= */
+const LANES=[{id:"api",nom:"API directa",tag:"sin cola",c:"#f23d4f"},{id:"cola",nom:"Cola RabbitMQ",tag:"capacidad fija",c:"#ff7733"},{id:"auto",nom:"Cola + autoescalado",tag:"",c:"#00a650"}];
+let S=null,corriendo=false,vel=1800,ult=0,rafagaFin=-1,RAF=60;
+LANES.forEach(l=>{$("lanes").insertAdjacentHTML("beforeend",`<div class="card lane"><h3><span>${l.nom}</span><span class="tag" id="tag_${l.id}" style="background:${l.c}">${l.tag}</span></h3><canvas id="cv_${l.id}" width="420" height="230"></canvas><div class="nums">
+<span>Cola<b id="q_${l.id}">0</b></span><span>Workers<b id="w_${l.id}">0</b></span><span>Procesados<b id="p_${l.id}">0</b></span><span>Perdidos<b id="l_${l.id}" style="color:#f23d4f">0</b></span><span>Pedidos atendidos<b id="pa_${l.id}">0</b></span><span>Pedidos perdidos<b id="pp_${l.id}" style="color:#f23d4f">0</b></span><span>Espera<b id="e_${l.id}">0 s</b></span><span>Cola máx.<b id="qm_${l.id}">0</b></span></div></div>`)});
+function lamEn(t,s){ // t: tenant, s: segundos simulados; interpolación lineal + ráfaga
+ const h=s/3600,H=t.hora;let j=Math.min(H.length-2,Math.max(0,Math.floor(h/0.5)));const fr=Math.min(1,Math.max(0,(h-H[j])/(H[j+1]-H[j])));
+ let v=t.lambda[j]+fr*(t.lambda[j+1]-t.lambda[j]);if(s<rafagaFin&&s>=rafagaFin-1800)v+=RAF;return v}
+function reiniciar(){const t=R.tenants[$("t2").value],M=t.modelo;corriendo=false;$("play").textContent="▶ Iniciar";rafagaFin=-1;
+ RAF=Math.round(25+ (M.mu0/250)*40);$("ramp").textContent=RAF;
+ const d=$("dmode").value=="0"?0:M.d_sel;$("tag_auto").textContent="d = "+d.toFixed(1)+" · ζ = "+((1+d)/(2*Math.sqrt(M.tau*M.g))).toFixed(2);
+ S={t:0,rec:0,d,M,tn:t,L:{api:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]},cola:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]},auto:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]}},hist:{t:[],lam:[],qc:[],qa:[],mua:[]},parts:{api:[],cola:[],auto:[]},fin:false};
+ $("fin").classList.remove("on");pintar()}
+function paso(){const {M,tn,d}=S,lam=lamEn(tn,S.t),L=S.L;S.rec+=lam;
+ {const a=L.api;const lo=Math.max(0,lam-M.mu0);a.lost+=lo;a.proc+=lam-lo;a.lr=lo;a.lam=lam}
+ {const a=L.cola;a.q=Math.max(a.q+lam-M.mu0,0);let lo=0;if(a.q>M.Bmax){lo=a.q-M.Bmax;a.q=M.Bmax}a.lost+=lo;a.lr=lo;a.proc=S.rec-a.lost-a.q;a.qmax=Math.max(a.qmax,a.q);a.w=a.q/M.mu0;a.lam=lam}
+ {const a=L.auto;const qd=lam-a.mu,mut=M.mu0+M.g*a.q+d*qd;a.q=Math.max(a.q+qd,0);a.mu=Math.max(a.mu+(mut-a.mu)/M.tau,0);let lo=0;if(a.q>M.Bmax){lo=a.q-M.Bmax;a.q=M.Bmax}a.lost+=lo;a.lr=lo;a.proc=S.rec-a.lost-a.q;a.qmax=Math.max(a.qmax,a.q);a.w=a.q/Math.max(a.mu,1e-9);a.lam=lam}
+ S.t+=1;if(S.t%60==0){const H=S.hist;H.t.push(S.t/3600);H.lam.push(lam);H.qc.push(L.cola.q);H.qa.push(L.auto.q);H.mua.push(L.auto.mu)}}
+function setVel(){vel=+$("vel").value}
+function alternar(){if(S.fin)reiniciar();corriendo=!corriendo;$("play").textContent=corriendo?"⏸ Pausa":"▶ Continuar";if(corriendo){ult=performance.now();requestAnimationFrame(bucle)}}
+function rafaga(){if(!S)return;rafagaFin=S.t+1800;if(!corriendo)pintar()}
+function bucle(now){if(!corriendo)return;const dtr=Math.min(0.1,(now-ult)/1000);ult=now;let n=Math.round(vel*dtr);
+ while(n-->0&&S.t<86400)paso();
+ if(S.t>=86400){corriendo=false;S.fin=true;$("play").textContent="↺ Repetir";final()}
+ pintar(dtr);if(corriendo)requestAnimationFrame(bucle)}
+function hhmm(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")}
+function pintar(dtr=0){if(!S)return;const conv=+$("conv").value,{M,tn,L}=S,lam=lamEn(tn,Math.min(S.t,86399));
+ $("k_hora").textContent=hhmm(S.t);$("k_lam").textContent=f(lam,0)+(S.t<rafagaFin&&S.t>=rafagaFin-1800?" ⚡":"");$("k_rec").textContent=f(S.rec,0);$("k_ped").textContent=f(S.rec*conv,0);
+ LANES.forEach(l=>{const a=L[l.id],mu=a.mu;$("q_"+l.id).textContent=l.id=="api"?"—":f(a.q,0)+" / "+M.Bmax;$("w_"+l.id).textContent=f(mu/10,0)+" ("+f(mu,0)+" msg/s)";$("p_"+l.id).textContent=f(a.proc,0);$("l_"+l.id).textContent=f(a.lost,0);$("pa_"+l.id).textContent=f(a.proc*conv,0);$("pp_"+l.id).textContent=f(a.lost*conv,0);$("e_"+l.id).textContent=l.id=="api"?"—":f(a.w,1)+" s";$("qm_"+l.id).textContent=l.id=="api"?"—":f(a.qmax,0);dibujarLane(l,a,dtr)});
+ grafLam();grafQ()}
+function dibujarLane(l,a,dtr){const cv=$("cv_"+l.id),c=cv.getContext("2d"),W=cv.width,H=cv.height,M=S.M,P=S.parts[l.id];c.clearRect(0,0,W,H);
+ const tx=150,tw=100,ty=30,th=150,usaCola=l.id!="api";
+ // partículas decorativas: tasa proporcional a λ; las perdidas se vuelven rojas y caen
+ const rate=Math.min(40,(a.lam||0)/M.mu0*10),lossFrac=a.lam>0?Math.min(1,(a.lr||0)/a.lam):0;
+ if(dtr>0){let nn=rate*Math.min(dtr,0.1)*1.0;while(nn>0&&Math.random()<Math.min(1,nn)){P.push({x:8,y:ty+20+Math.random()*(th-40),lost:Math.random()<lossFrac,v:0});nn-=1}}
+ for(let i=P.length-1;i>=0;i--){const p=P[i];if(dtr>0){if(p.lost){p.x+=60*dtr;p.v+=300*dtr;p.y+=p.v*dtr}else{p.x+=95*dtr}}
+  const lim=usaCola?tx+8:tx+tw+4;if(p.y>H+8||(p.lost&&p.x>tx-6&&!usaCola&&p.y>H)||(!p.lost&&p.x>lim+(usaCola?tw*0.4:60))){P.splice(i,1);continue}
+  c.fillStyle=p.lost?"#f23d4f":"#3483fa";c.beginPath();c.arc(p.x,p.y,3.2,0,6.28);c.fill()}
+ c.fillStyle="#999";c.font="11px Segoe UI";c.fillText("llegan "+f(a.lam||0,0)+" msg/s",6,H-8);
+ // tanque
+ if(usaCola){c.strokeStyle="#2d3277";c.lineWidth=2;c.strokeRect(tx,ty,tw,th);const fr=Math.min(1,a.q/M.Bmax);c.fillStyle=fr>.85?"#f23d4f":fr>.6?"#ff7733":"#3483fa";c.fillRect(tx+1,ty+th-th*fr,tw-2,th*fr);
+  c.fillStyle="#2d3277";c.font="bold 11px Segoe UI";c.fillText("buffer "+Math.round(fr*100)+" %",tx+14,ty-8);
+  if(fr>=.999){c.fillStyle="#f23d4f";c.font="bold 12px Segoe UI";c.fillText("LLENO",tx+28,ty+th/2)}}
+ else{c.strokeStyle="#bbb";c.setLineDash([4,3]);c.strokeRect(tx,ty,tw,th);c.setLineDash([]);c.fillStyle="#999";c.font="11px Segoe UI";c.fillText("sin cola",tx+26,ty+th/2)}
+ // workers
+ const nw=Math.min(40,Math.round(a.mu/10)),cols=5,x0=tx+tw+22;c.fillStyle="#2d3277";c.font="bold 11px Segoe UI";c.fillText("workers",x0,ty-8);
+ for(let i=0;i<40;i++){const r=Math.floor(i/cols),cc=i%cols;c.fillStyle=i<nw?"#00a650":"#e3e3e3";c.fillRect(x0+cc*17,ty+r*17,13,13)}
+ c.fillStyle="#555";c.font="11px Segoe UI";c.fillText(nw+" workers",x0,ty+th+14)}
+function grafico(id,series,ymax,etq){const cv=$(id),c=cv.getContext("2d"),W=cv.width=cv.clientWidth*2||800,H=cv.height=400;c.clearRect(0,0,W,H);const m={l:56,r:12,t:12,b:34},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ c.strokeStyle="#e6e6e6";c.fillStyle="#888";c.font="20px Segoe UI";c.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=m.t+ph*i/4;c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();c.fillText(f(ymax*(1-i/4),0),4,y+6)}
+ for(let h=0;h<=24;h+=4){const x=m.l+pw*h/24;c.fillText(h+"h",x-12,H-8)}
+ series.forEach(s=>{c.strokeStyle=s.c;c.lineWidth=s.w||3;c.setLineDash(s.dash||[]);c.beginPath();let ini=false;
+  s.t.forEach((tt,i)=>{const x=m.l+pw*tt/24,y=m.t+ph*(1-Math.min(1,s.y[i]/ymax));if(!ini){c.moveTo(x,y);ini=true}else c.lineTo(x,y)});c.stroke();c.setLineDash([])});
+ let lx=m.l+8;series.forEach(s=>{if(!s.n)return;c.fillStyle=s.c;c.fillRect(lx,m.t+6,22,6);c.fillStyle="#555";c.fillText(s.n,lx+28,m.t+14);lx+=40+s.n.length*10});}
+function grafLam(){const H=S.hist,M=S.M,tn=S.tn;const ymax=Math.max(...tn.lambda,M.mu0)*1.2+RAF;
+ grafico("c_lam",[{t:H.t,y:H.lam,c:"#3483fa",n:"λ llegan"},{t:[0,24],y:[M.mu0,M.mu0],c:"#ff7733",dash:[8,6],w:2,n:"μ₀ fija"},{t:H.t,y:H.mua,c:"#00a650",n:"μ autoescalada"}],ymax)}
+function grafQ(){const H=S.hist,M=S.M;grafico("c_q",[{t:H.t,y:H.qc,c:"#ff7733",n:"cola fija"},{t:H.t,y:H.qa,c:"#00a650",n:"autoescalada"},{t:[0,24],y:[M.Bmax,M.Bmax],c:"#f23d4f",dash:[8,6],w:2,n:"buffer máx."}],M.Bmax*1.15)}
+function final(){const conv=+$("conv").value,L=S.L;$("tabfin").innerHTML="<tr><th>Estrategia</th><th>Mensajes perdidos</th><th>Pedidos perdidos (est.)</th><th>Cola máx.</th></tr>"+LANES.map(l=>`<tr><td>${l.nom}</td><td>${f(L[l.id].lost,0)}</td><td>${f(L[l.id].lost*conv,0)}</td><td>${l.id=="api"?"—":f(L[l.id].qmax,0)}</td></tr>`).join("");$("fin").classList.add("on")}
+window.addEventListener("resize",()=>{if(S&&$("v2").classList.contains("on"))pintar()});
+
+/* ================= ANÁLISIS (vista 3) ================= */
+// --- matemática (igual que en MATLAB)
+function regresion(x,y){let n=x.length,sx=0,sy=0,sxy=0,sxx=0;for(let i=0;i<n;i++){sx+=x[i];sy+=y[i];sxy+=x[i]*y[i];sxx+=x[i]*x[i]}const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return[m,(sy-m*sx)/n]}
+function escalon(a,b,c,F,t){const disc=b*b-4*a*c,yp=F/c,z0=-yp,tol=1e-9*(b*b+4*Math.abs(a*c));let caso,fn;
+ if(disc>tol){const r1=(-b+Math.sqrt(disc))/(2*a),r2=(-b-Math.sqrt(disc))/(2*a),C1=-r2*z0/(r1-r2),C2=r1*z0/(r1-r2);caso="Sobreamortiguado";fn=s=>yp+C1*Math.exp(r1*s)+C2*Math.exp(r2*s)}
+ else if(Math.abs(disc)<=tol){const r=-b/(2*a);caso="Crítico";fn=s=>yp+(z0-r*z0*s)*Math.exp(r*s)}
+ else{const al=-b/(2*a),be=Math.sqrt(-disc)/(2*a),C2=-al*z0/be;caso="Subamortiguado";fn=s=>yp+Math.exp(al*s)*(z0*Math.cos(be*s)+C2*Math.sin(be*s))}
+ return{y:t.map(fn),caso}}
+const TT=Array.from({length:1201},(_,i)=>i);
+function medir(y,yp){let pk=-1e9,ts=0;for(let i=0;i<y.length;i++){if(y[i]>pk)pk=y[i];if(Math.abs(y[i]-yp)>0.02*Math.abs(yp))ts=i}return[pk,ts]}
+function cargar(){const t=R.tenants[$("t3").value],m=t.modelo;$("sm").value=R.config.margen_h;$("sd").value=m.d_sel;$("st").value=m.tau;$("sg").value=m.g;act();dibujar6()}
+function act(){const t=R.tenants[$("t3").value],M=t.modelo,mar=+$("sm").value,d=+$("sd").value,tau=+$("st").value,g=+$("sg").value;
+ $("vm").textContent=mar+" h";$("vd").textContent=d.toFixed(1);$("vt").textContent=tau+" s";$("vg").textContent=g.toFixed(2);
+ const ix=t.hora.map((h,i)=>h<=M.tp-mar?i:-1).filter(i=>i>=0);if(ix.length<2)return;
+ const [m,b]=regresion(ix.map(i=>t.hora[i]),ix.map(i=>t.lambda[i])),lh=m*M.tp+b,F=lh-M.mu0,yp=F/g,bb=1+d,zeta=bb/(2*Math.sqrt(tau*g));
+ const r=escalon(tau,bb,g,F,TT),[pk,ts]=medir(r.y,yp),r0=escalon(tau,1,g,F,TT),pk0=medir(r0.y,yp)[0],oom=pk>M.Bmax,Mp=yp>0?(pk-yp)/yp*100:0;
+ $("cards").innerHTML=[["λ estimada en el pico",f(lh,0)+" msg/s"],["Exceso F = λ − μ₀",f(F,0)],["Cola de equilibrio yp",f(yp,0)],["Factor ζ",f(zeta,2)],["Tipo",r.caso],["Pico de la cola",f(pk,0)],["Sobreimpulso",f(Math.max(Mp,0),1)+" %"],["Asentamiento",ts+" s"]].map(c=>`<div class="card"><small>${c[0]}</small><span>${c[1]}</span></div>`).join("");
+ $("ver").className="verdict "+(oom?"bad":"ok");
+ $("ver").textContent=oom?`Con estos valores la cola llega a ${f(pk,0)} mensajes y supera el buffer (${M.Bmax}): riesgo de Out of Memory. Sube d o reduce el retraso de arranque.`:`La cola llega a ${f(pk,0)} mensajes y cabe en el buffer (${M.Bmax}). ${zeta<1?"Hay oscilación; si el pico se acerca al límite, sube d.":zeta>1.5?"No oscila, pero reacciona lento: baja d para asentar más rápido.":"Respuesta sin oscilaciones relevantes."}`;
+ Plotly.react("g2",[{x:t.hora,y:t.lambda,mode:"markers",name:"datos",marker:{color:"#b9add3"}},{x:ix.map(i=>t.hora[i]),y:ix.map(i=>t.lambda[i]),mode:"markers",name:"ventana usada",marker:{color:col[0]}},{x:[0,M.tp],y:[b,lh],mode:"lines",name:"recta ajustada",line:{color:col[1],width:3}}],{title:{text:"Regresión de λ(t)",font:{size:14}},xaxis:{title:"hora"},yaxis:{title:"msg/s"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
+ Plotly.react("g3",[{x:TT,y:r0.y,name:"d = 0",line:{color:"#b9add3"}},{x:TT,y:r.y,name:"d = "+d.toFixed(1),line:{color:col[0],width:3}},{x:[0,1200],y:[M.Bmax,M.Bmax],name:"Buffer máx.",line:{color:"#b3392f",dash:"dash"}},{x:[0,1200],y:[yp,yp],name:"yp",line:{color:col[1],dash:"dot"}}],{title:{text:"Cola tras una ráfaga (respuesta al escalón)",font:{size:14}},xaxis:{title:"s",range:[0,Math.min(1200,Math.max(200,ts*3))]},yaxis:{title:"mensajes en cola"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
+ const ds=[],zs=[],ps=[];for(let k=0;k<=100;k++){const dd=k/10,z=(1+dd)/(2*Math.sqrt(tau*g)),y=escalon(tau,1+dd,g,F,TT).y;ds.push(dd);zs.push(z);ps.push(medir(y,yp)[0])}
+ Plotly.react("g4",[{x:zs,y:ps,name:"pico",line:{color:col[0]}},{x:[zs[0],zs[100]],y:[M.Bmax,M.Bmax],name:"Buffer máx.",line:{color:"#b3392f",dash:"dash"}},{x:[zeta],y:[pk],mode:"markers",name:"tu d",marker:{size:12,color:col[1]}}],{title:{text:"Pico de la cola según ζ",font:{size:14}},xaxis:{title:"ζ"},yaxis:{title:"mensajes"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
+ const sc=[];for(let k=0;k<=100;k++){sc.push(medir(escalon(tau,1+k/10,g,F,TT).y,yp)[1])}
+ Plotly.react("g5",[{x:zs,y:sc,name:"asentamiento",line:{color:col[2]}},{x:[zeta],y:[ts],mode:"markers",name:"tu d",marker:{size:12,color:col[1]}}],{title:{text:"Tiempo de asentamiento (±2 %) según ζ",font:{size:14}},xaxis:{title:"ζ"},yaxis:{title:"s"},margin:{t:40},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});}
+function dibujar6(){const t=R.tenants[$("t3").value],s=t.sim,x=s.t_min.map(v=>v/60);
+ Plotly.react("g6",[{x,y:s.cola.q,name:"cola fija (μ₀)",line:{color:"#b9add3"}},{x,y:s.auto0.q,name:"autoescalada d = 0",line:{color:col[1]}},{x,y:s.auto_sel.q,name:"autoescalada d = "+t.modelo.d_sel,line:{color:col[0],width:3}},{x:[0,24],y:[t.modelo.Bmax,t.modelo.Bmax],name:"Buffer máx.",line:{color:"#b3392f",dash:"dash"}}],{xaxis:{title:"Hora del día"},yaxis:{title:"mensajes en la cola"},margin:{t:20},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false});
+ const P=t.sim;$("tab2").innerHTML="<tr><th>Estrategia</th><th>Mensajes perdidos</th><th>Cola máx.</th><th>Espera máx. (s)</th></tr>"+[["API directa",P.api],["Cola RabbitMQ, capacidad fija",P.cola],["Cola + autoescalado, d = 0",P.auto0],["Cola + autoescalado, d = "+t.modelo.d_sel,P.auto_sel]].map(r=>`<tr><td>${r[0]}</td><td>${f(r[1].perdidos,0)}</td><td>${f(r[1].q_max,0)}</td><td>${f(r[1].espera_max,1)}</td></tr>`).join("");}
+$("tab3").innerHTML="<tr><th>Tenant</th><th>R² regresión</th><th>Error pico λ estimado (%)</th><th>Error m vs polyfit (%)</th><th>Error 2º orden vs ode45 (%)</th></tr>"+R.tenants.map(t=>`<tr><td>${t.nombre}</td><td>${f(t.reg.R2,4)}</td><td>${f(t.reg.error_pico_pct,2)}</td><td>${t.validacion.err_m_pct.toExponential(1)}</td><td>${t.validacion.err_ode45_pct.toExponential(1)}</td></tr>`).join("");
+
+dibujar1();cargar();reiniciar();
+</script></body></html>
