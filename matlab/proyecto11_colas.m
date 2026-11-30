@@ -8,11 +8,11 @@ tolband = pedir_num('Banda de asentamiento [%]', 2);
 dt      = pedir_num('Paso de la simulación dt [s]', 1);
 
 nombres = {'Electronica', 'Moda', 'Hogar'};
-tp   = [10 14 20];
-mu0  = [250 150 100];
-Bmax = [1400 1300 1250];
-tau  = [20 30 40];
-g    = [0.20 0.15 0.10];
+tp   = pedir_vec('Hora del pico de cada tenant (Electronica Moda Hogar)', [10 14 20]);
+mu0  = pedir_vec('Capacidad base mu0 [msg/s] por tenant', [250 150 100]);
+Bmax = pedir_vec('Memoria maxima Bmax [mensajes] por tenant', [1400 1300 1250]);
+tau  = pedir_vec('Retardo de arranque tau [s] por tenant', [20 30 40]);
+g    = pedir_vec('Ganancia g del autoescalador por tenant', [0.20 0.15 0.10]);
 fprintf('\nTenants: %s\n', strjoin(nombres, ', '));
 
 T = readtable(archivo);
@@ -197,4 +197,11 @@ function R = simular_dia(lamg, mu0, Bmax, tau, g, d, modo, dt)
         end
     end
     R.perdidos = perd; R.q_max = qmax; R.espera_max = wmax;
+end
+
+function v = pedir_vec(msg, def)
+    s = input(sprintf('%s [%s]: ', msg, num2str(def)), 's');
+    if isempty(s); v = def; return; end
+    v = str2double(strsplit(strtrim(s)));
+    if numel(v) ~= numel(def) || any(isnan(v)); v = def; end
 end
