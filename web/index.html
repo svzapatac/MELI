@@ -36,8 +36,18 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
 </style></head><body>
 <header><div class="top"><img src="assets/mercadolibre.png" alt="Mercado Libre"><div class="tt"><h1>Black Friday en vivo</h1><p>Cola de mensajes RabbitMQ · simulación con regresión lineal y sistemas de segundo orden</p></div></div>
-<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Simulación en vivo</button><button id="b3" onclick="ver(3)">3 · Análisis y ajuste</button></nav></header>
+<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Usuarios y eventos</button><button id="b3" onclick="ver(3)">3 · Cola en vivo</button><button id="b4" onclick="ver(4)">4 · Análisis y ajuste</button></nav></header>
 <main>
+<div id="ctrl" style="display:none;margin-bottom:12px"><div class="card bar">
+<label>Tenant</label><select id="t2" onchange="reiniciar()"></select>
+<label>Velocidad</label><select id="vel" onchange="setVel()"><option value="900">900× (96 s el día)</option><option value="1800" selected>1800× (48 s)</option><option value="3600">3600× (24 s)</option><option value="7200">7200× (12 s)</option></select>
+<label>Demanda</label><select id="fuente" onchange="reiniciar()"><option value="ev">generada por usuarios</option><option value="datos">curva de datos</option></select><label>Autoescalado</label><select id="dmode" onchange="reiniciar()"><option value="sel">con d elegido</option><option value="0">con d = 0</option></select>
+<label>Conversión a pedido</label><select id="conv" onchange="pintar()"><option value="0.03">3 %</option><option value="0.05" selected>5 %</option><option value="0.08">8 %</option></select>
+<span style="flex:1"></span>
+<button class="b p" id="play" onclick="alternar()">▶ Iniciar</button>
+<button class="b y" onclick="rafaga()">⚡ Flash sale (+<span id="ramp">60</span> msg/s, 30 min)</button>
+<button class="b" onclick="reiniciar()">↺ Reiniciar</button>
+</div></div>
 <section id="v1" class="view on">
 <div class="card"><h3>El caso</h3>
 <p>En un Black Friday, los clientes escriben por WhatsApp a las tiendas. Elius recibe cada mensaje por un webhook y lo procesa (agente, pagos, catálogo). Si llegan más mensajes por segundo (<b>λ</b>) de los que se procesan (<b>μ</b>), la fila crece hasta agotar la memoria.</p>
@@ -51,16 +61,26 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 </section>
 
 <section id="v2" class="view">
-<div class="card bar">
-<label>Tenant</label><select id="t2" onchange="reiniciar()"></select>
-<label>Velocidad</label><select id="vel" onchange="setVel()"><option value="900">900× (96 s el día)</option><option value="1800" selected>1800× (48 s)</option><option value="3600">3600× (24 s)</option><option value="7200">7200× (12 s)</option></select>
-<label>Autoescalado</label><select id="dmode" onchange="reiniciar()"><option value="sel">con d elegido</option><option value="0">con d = 0</option></select>
-<label>Conversión a pedido</label><select id="conv" onchange="pintar()"><option value="0.03">3 %</option><option value="0.05" selected>5 %</option><option value="0.08">8 %</option></select>
-<span style="flex:1"></span>
-<button class="b p" id="play" onclick="alternar()">▶ Iniciar</button>
-<button class="b y" onclick="rafaga()">⚡ Flash sale (+<span id="ramp">60</span> msg/s, 30 min)</button>
-<button class="b" onclick="reiniciar()">↺ Reiniciar</button>
+<div class="kpis">
+<div class="kpi"><small>Hora del Black Friday</small><b id="e_hora">00:00</b></div>
+<div class="kpi"><small>Usuarios activos en la tienda</small><b id="e_n">0</b></div>
+<div class="kpi"><small>Eventos por segundo</small><b id="e_ev">0</b></div>
+<div class="kpi"><small>Mensajes a la cola por segundo</small><b id="e_lam">0</b></div>
 </div>
+<div class="cols">
+<div class="card"><h3>Usuarios en la tienda <span class="note" style="font-weight:400">· cada punto representa un grupo de personas</span></h3><canvas id="c_users" height="300"></canvas><div id="leyenda" class="note" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap"></div></div>
+<div style="display:grid;gap:12px;grid-template-rows:auto auto">
+<div class="card"><h3>Registro de eventos</h3><div id="feed" style="font:12px/1.55 Consolas,monospace;height:170px;overflow:hidden;color:#444"></div></div>
+<div class="card"><h3>Soporte dentro de la página · Eli</h3><div id="chat" style="min-height:150px"></div></div>
+</div></div>
+<div class="cols" style="margin-top:12px">
+<div class="card"><h3>Acciones, frecuencia y mensajes que generan</h3><table id="tevt"></table><p class="note" style="margin:8px 0 0">Frecuencia: acciones por usuario por minuto (editable). «Peso» = mensajes que cada acción manda a la cola (por ejemplo, pagar dispara pago, factura y aviso).</p></div>
+<div class="card"><h3>Eventos por segundo según la acción</h3><canvas id="c_ev" height="220"></canvas></div>
+</div>
+<p class="note">Los usuarios llegan al azar (Poisson) y se superponen: la demanda de la cola sale de la suma de todas sus acciones. Las frecuencias y los pesos son supuestos del modelo, no datos reales de Mercado Libre.</p>
+</section>
+
+<section id="v3" class="view">
 <div class="kpis">
 <div class="kpi"><small>Hora del Black Friday</small><b id="k_hora">00:00</b></div>
 <div class="kpi"><small>Mensajes por segundo (λ)</small><b id="k_lam">0</b></div>
@@ -69,11 +89,11 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 </div>
 <div class="lanes" id="lanes"></div>
 <div class="cols" style="margin-top:12px"><div class="card"><h3>Demanda (λ) y capacidad (μ)</h3><canvas id="c_lam" height="200"></canvas></div><div class="card"><h3>Mensajes en la cola</h3><canvas id="c_q" height="200"></canvas></div></div>
-<div class="card end" id="fin"><h3>Fin del día: ¿qué pasó?</h3><table id="tabfin"></table><p style="margin:10px 0 0"><button class="b p" onclick="ver(3)">Ver el análisis y el ajuste del amortiguamiento →</button></p></div>
-<p class="note">La simulación usa el mismo modelo que el script MATLAB (Euler, paso de 1 s simulado). Los pedidos son una estimación con la conversión elegida: no son datos reales.</p>
+<div class="card end" id="fin"><h3>Fin del día: ¿qué pasó?</h3><table id="tabfin"></table><p style="margin:10px 0 0"><button class="b p" onclick="ver(4)">Ver el análisis y el ajuste del amortiguamiento →</button></p></div>
+<p class="note">La cola en vivo usa el mismo modelo que el script MATLAB (Euler, paso de 1 s simulado). Los pedidos son una estimación con la conversión elegida: no son datos reales.</p>
 </section>
 
-<section id="v3" class="view">
+<section id="v4" class="view">
 <div class="card"><h3>Análisis y ajuste</h3>
 <p>Tenant: <select id="t3" onchange="cargar()"></select> <span class="note">Mueve las barras: todo se recalcula con las mismas fórmulas del script MATLAB.</span></p>
 <div class="cols"><div>
@@ -92,7 +112,7 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 </main>
 <script>
 const R=RESULTADOS,$=id=>document.getElementById(id),col=["#2d3277","#3483fa","#e6a800","#00a650"],f=(x,n=1)=>Number(x).toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
-function ver(n){[1,2,3].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});window.dispatchEvent(new Event("resize"));if(n==3)act();if(n!=2&&corriendo)alternar();}
+function ver(n){[1,2,3,4].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});$("ctrl").style.display=(n==2||n==3)?"block":"none";window.dispatchEvent(new Event("resize"));if(n==4)act();if((n==1||n==4)&&corriendo)alternar();if(S)pintar();}
 R.tenants.forEach((t,i)=>{["t1","t2","t3"].forEach(s=>{const o=document.createElement("option");o.value=i;o.textContent=t.nombre;$(s).appendChild(o)})});
 const PL={responsive:true,displayModeBar:false};
 function dibujar1(){const t=R.tenants[$("t1").value];Plotly.newPlot("g1",[{x:t.hora,y:t.lambda,mode:"lines+markers",name:"λ medida",line:{color:col[0]}},{x:[0,24],y:[t.modelo.mu0,t.modelo.mu0],mode:"lines",name:"capacidad base μ₀",line:{color:col[2],dash:"dash"}}],{xaxis:{title:"Hora del día (Black Friday)"},yaxis:{title:"Mensajes por segundo"},margin:{t:20},legend:{orientation:"h",y:-0.25}},PL)}
@@ -110,12 +130,12 @@ function reiniciar(){const t=R.tenants[$("t2").value],M=t.modelo;corriendo=false
  RAF=Math.round(25+ (M.mu0/250)*40);$("ramp").textContent=RAF;
  const d=$("dmode").value=="0"?0:M.d_sel;$("tag_auto").textContent="d = "+d.toFixed(1)+" · ζ = "+((1+d)/(2*Math.sqrt(M.tau*M.g))).toFixed(2);
  S={t:0,rec:0,d,M,tn:t,L:{api:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]},cola:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]},auto:{q:0,mu:M.mu0,lost:0,proc:0,qmax:0,w:0,sh:[]}},hist:{t:[],lam:[],qc:[],qa:[],mua:[]},parts:{api:[],cola:[],auto:[]},fin:false};
- $("fin").classList.remove("on");pintar()}
-function paso(){const {M,tn,d}=S,lam=lamEn(tn,S.t),L=S.L;S.rec+=lam;
+ iniEv();$("fin").classList.remove("on");pintar()}
+function paso(){const {M,tn,d}=S,L=S.L;const base=lamEn(tn,S.t);const lev=generarEventos(base);const lam=$("fuente").value=="ev"?lev:base;S.lamNow=lam;S.rec+=lam;
  {const a=L.api;const lo=Math.max(0,lam-M.mu0);a.lost+=lo;a.proc+=lam-lo;a.lr=lo;a.lam=lam}
  {const a=L.cola;a.q=Math.max(a.q+lam-M.mu0,0);let lo=0;if(a.q>M.Bmax){lo=a.q-M.Bmax;a.q=M.Bmax}a.lost+=lo;a.lr=lo;a.proc=S.rec-a.lost-a.q;a.qmax=Math.max(a.qmax,a.q);a.w=a.q/M.mu0;a.lam=lam}
  {const a=L.auto;const qd=lam-a.mu,mut=M.mu0+M.g*a.q+d*qd;a.q=Math.max(a.q+qd,0);a.mu=Math.max(a.mu+(mut-a.mu)/M.tau,0);let lo=0;if(a.q>M.Bmax){lo=a.q-M.Bmax;a.q=M.Bmax}a.lost+=lo;a.lr=lo;a.proc=S.rec-a.lost-a.q;a.qmax=Math.max(a.qmax,a.q);a.w=a.q/Math.max(a.mu,1e-9);a.lam=lam}
- S.t+=1;if(S.t%60==0){const H=S.hist;H.t.push(S.t/3600);H.lam.push(lam);H.qc.push(L.cola.q);H.qa.push(L.auto.q);H.mua.push(L.auto.mu)}}
+ S.t+=1;if(S.t%60==0){const H=S.hist;TIPOS.forEach((x,i)=>{H.ev[i].push(S.ev.min[i]/60);S.ev.min[i]=0});H.N.push(S.N);H.t.push(S.t/3600);H.lam.push(lam);H.qc.push(L.cola.q);H.qa.push(L.auto.q);H.mua.push(L.auto.mu)}}
 function setVel(){vel=+$("vel").value}
 function alternar(){if(S.fin)reiniciar();corriendo=!corriendo;$("play").textContent=corriendo?"⏸ Pausa":"▶ Continuar";if(corriendo){ult=performance.now();requestAnimationFrame(bucle)}}
 function rafaga(){if(!S)return;rafagaFin=S.t+1800;if(!corriendo)pintar()}
@@ -124,10 +144,10 @@ function bucle(now){if(!corriendo)return;const dtr=Math.min(0.1,(now-ult)/1000);
  if(S.t>=86400){corriendo=false;S.fin=true;$("play").textContent="↺ Repetir";final()}
  pintar(dtr);if(corriendo)requestAnimationFrame(bucle)}
 function hhmm(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")}
-function pintar(dtr=0){if(!S)return;const conv=+$("conv").value,{M,tn,L}=S,lam=lamEn(tn,Math.min(S.t,86399));
+function pintar(dtr=0){if(!S)return;const conv=+$("conv").value,{M,tn,L}=S,lam=S.lamNow!=null?S.lamNow:lamEn(tn,Math.min(S.t,86399));
  $("k_hora").textContent=hhmm(S.t);$("k_lam").textContent=f(lam,0)+(S.t<rafagaFin&&S.t>=rafagaFin-1800?" ⚡":"");$("k_rec").textContent=f(S.rec,0);$("k_ped").textContent=f(S.rec*conv,0);
  LANES.forEach(l=>{const a=L[l.id],mu=a.mu;$("q_"+l.id).textContent=l.id=="api"?"—":f(a.q,0)+" / "+M.Bmax;$("w_"+l.id).textContent=f(mu/10,0)+" ("+f(mu,0)+" msg/s)";$("p_"+l.id).textContent=f(a.proc,0);$("l_"+l.id).textContent=f(a.lost,0);$("pa_"+l.id).textContent=f(a.proc*conv,0);$("pp_"+l.id).textContent=f(a.lost*conv,0);$("e_"+l.id).textContent=l.id=="api"?"—":f(a.w,1)+" s";$("qm_"+l.id).textContent=l.id=="api"?"—":f(a.qmax,0);dibujarLane(l,a,dtr)});
- grafLam();grafQ()}
+ if($("v3").classList.contains("on")){grafLam();grafQ()}if($("v2").classList.contains("on"))pintarEv(dtr)}
 function dibujarLane(l,a,dtr){const cv=$("cv_"+l.id),c=cv.getContext("2d"),W=cv.width,H=cv.height,M=S.M,P=S.parts[l.id];c.clearRect(0,0,W,H);
  const tx=150,tw=100,ty=30,th=150,usaCola=l.id!="api";
  // partículas decorativas: tasa proporcional a λ; las perdidas se vuelven rojas y caen
@@ -157,9 +177,55 @@ function grafLam(){const H=S.hist,M=S.M,tn=S.tn;const ymax=Math.max(...tn.lambda
  grafico("c_lam",[{t:H.t,y:H.lam,c:"#3483fa",n:"λ llegan"},{t:[0,24],y:[M.mu0,M.mu0],c:"#ff7733",dash:[8,6],w:2,n:"μ₀ fija"},{t:H.t,y:H.mua,c:"#00a650",n:"μ autoescalada"}],ymax)}
 function grafQ(){const H=S.hist,M=S.M;grafico("c_q",[{t:H.t,y:H.qc,c:"#ff7733",n:"cola fija"},{t:H.t,y:H.qa,c:"#00a650",n:"autoescalada"},{t:[0,24],y:[M.Bmax,M.Bmax],c:"#f23d4f",dash:[8,6],w:2,n:"buffer máx."}],M.Bmax*1.15)}
 function final(){const conv=+$("conv").value,L=S.L;$("tabfin").innerHTML="<tr><th>Estrategia</th><th>Mensajes perdidos</th><th>Pedidos perdidos (est.)</th><th>Cola máx.</th></tr>"+LANES.map(l=>`<tr><td>${l.nom}</td><td>${f(L[l.id].lost,0)}</td><td>${f(L[l.id].lost*conv,0)}</td><td>${l.id=="api"?"—":f(L[l.id].qmax,0)}</td></tr>`).join("");$("fin").classList.add("on")}
-window.addEventListener("resize",()=>{if(S&&$("v2").classList.contains("on"))pintar()});
+window.addEventListener("resize",()=>{if(S&&($("v2").classList.contains("on")||$("v3").classList.contains("on")))pintar()});
 
-/* ================= ANÁLISIS (vista 3) ================= */
+
+/* ================= USUARIOS Y EVENTOS ================= */
+const TIPOS=[{n:"Ver producto",w:1,r:6,c:"#3483fa",t:"vio un producto"},{n:"Recargar página",w:1,r:1.5,c:"#9aa0b5",t:"recargó la página"},{n:"Añadir al carrito",w:2,r:0.8,c:"#e6a800",t:"añadió al carrito"},{n:"Pagar",w:4,r:0.15,c:"#00a650",t:"pagó su pedido"},{n:"Abrir soporte",w:1,r:0.1,c:"#7c5cc4",t:"abrió el chat de soporte"},{n:"Mensaje a Eli",w:3,r:0.7,c:"#ff7733",t:"escribió a Eli"}];
+const PREG={Electronica:["¿El celular viene con garantía?","¿Cuándo llega mi televisor?","¿Tienen cargador compatible?","¿Puedo pagar en cuotas?"],Moda:["¿Hay talla M en azul?","¿Puedo cambiar la prenda?","¿Cuánto cuesta el envío?","¿Aplica el descuento de hoy?"],Hogar:["¿La nevera incluye instalación?","¿Qué medidas tiene el sofá?","¿Hacen entrega mañana?","¿Tiene garantía el colchón?"]};
+function kmean(){return TIPOS.reduce((s,x)=>s+x.r*x.w,0)/60}
+function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random())}
+function pois(m){if(m<=0)return 0;if(m>30)return Math.max(0,Math.round(m+Math.sqrt(m)*gauss()));let L=Math.exp(-m),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+let DOTS=[],FEED=[],CHAT=[],NMAX=1,tAcc=0,ultChat=0;
+function elegirTipo(){const tot=TIPOS.reduce((s,x)=>s+x.r,0);let u=Math.random()*tot;for(let i=0;i<TIPOS.length;i++){u-=TIPOS[i].r;if(u<=0)return i}return 0}
+function iniEv(){const t=S.tn;NMAX=(Math.max(...t.lambda)+RAF)/kmean();DOTS=Array.from({length:200},()=>({a:0,f:0}));FEED=[];CHAT=[];ultChat=0;
+ S.ev={cnt:TIPOS.map(()=>0),min:TIPOS.map(()=>0),last:TIPOS.map(()=>0)};S.N=0;S.lamNow=null;S.hist.ev=TIPOS.map(()=>[]);S.hist.N=[];
+ $("leyenda").innerHTML=TIPOS.map(x=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${x.c};margin-right:4px"></i>${x.n}</span>`).join("");tablaEv()}
+function tablaEv(){const ev=S?S.ev:null,tot=ev?ev.cnt.reduce((s,c,i)=>s+c*TIPOS[i].w,0):0;
+ $("tevt").innerHTML="<tr><th>Acción</th><th>Frecuencia (por usuario/min)</th><th>Peso (msgs)</th><th>Eventos del día</th><th>Mensajes a la cola</th></tr>"+TIPOS.map((x,i)=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.c};margin-right:6px"></i>${x.n}</td><td><input type="number" step="0.05" min="0" value="${x.r}" style="width:64px" onchange="TIPOS[${i}].r=Math.max(0,+this.value||0);tablaEv()"></td><td>${x.w}</td><td>${f(ev?ev.cnt[i]:0,0)}</td><td>${f(ev?ev.cnt[i]*x.w:0,0)} <span class="note">(${tot?Math.round(ev.cnt[i]*x.w/tot*100):0} %)</span></td></tr>`).join("")}
+function generarEventos(lamBase){ // un segundo simulado
+ const N=lamBase/kmean();S.N=N;let lam=0;
+ TIPOS.forEach((x,i)=>{const c=pois(N*x.r/60);S.ev.cnt[i]+=c;S.ev.min[i]+=c;S.ev.last[i]=c;lam+=c*x.w});
+ return lam}
+function pintarEv(dtr){if(!S||!S.ev)return;const L=S.L,M=S.M;
+ $("e_hora").textContent=hhmm(S.t);$("e_n").textContent=f(S.N,0);$("e_ev").textContent=f(S.ev.last.reduce((a,b)=>a+b,0),0);$("e_lam").textContent=f(S.lamNow||0,0);
+ // puntos
+ const cv=$("c_users"),c=cv.getContext("2d"),W=cv.width=cv.clientWidth*2||800,H=cv.height=520;c.clearRect(0,0,W,H);
+ const act=Math.min(200,Math.round(200*S.N/NMAX)),cols=20,gx=W/cols,gy=H/10;
+ if(dtr>0&&act>0){const nf=Math.ceil(act/25);for(let k=0;k<nf;k++){const d=DOTS[Math.floor(Math.random()*act)];d.a=elegirTipo();d.f=1}}
+ DOTS.forEach((d,i)=>{const x=gx*(i%cols)+gx/2,y=gy*Math.floor(i/cols)+gy/2;if(dtr>0)d.f=Math.max(0,d.f-dtr*1.6);
+  c.beginPath();if(i<act){c.fillStyle="#d6def7";c.arc(x,y,16,0,6.28);c.fill();if(d.f>0){c.globalAlpha=Math.min(1,.35+d.f);c.fillStyle=TIPOS[d.a].c;c.beginPath();c.arc(x,y,16+8*d.f,0,6.28);c.fill();c.globalAlpha=1}}
+  else{c.fillStyle="#efefef";c.arc(x,y,8,0,6.28);c.fill()}});
+ // registro y chat
+ if(dtr>0&&act>0){tAcc+=dtr;let n=Math.min(3,Math.floor(tAcc/0.12));if(n>0)tAcc=0;
+  while(n-->0){const i=elegirTipo(),x=TIPOS[i],u=1+Math.floor(Math.random()*Math.max(1,S.N));
+   FEED.unshift(`<span style="color:#999">${hhmm(S.t)}:${String(S.t%60).padStart(2,"0")}</span> <span style="color:${x.c}">●</span> usuario #${u} ${x.t} <span style="color:#999">→ ${x.w} msg</span>`);
+   if(i==5&&performance.now()-ultChat>900){ultChat=performance.now();const a=L.auto,lleno=a.q>=M.Bmax*0.98;const lat=a.w+1.5;
+    const q=PREG[S.tn.nombre]||PREG.Electronica;CHAT.unshift({u:q[Math.floor(Math.random()*q.length)],lat,lleno,id:u});if(CHAT.length>3)CHAT.pop()}}
+  FEED=FEED.slice(0,11);$("feed").innerHTML=FEED.join("<br>");
+  $("chat").innerHTML=CHAT.map(m=>`<div style="margin-bottom:8px"><div style="background:#eef3ff;border-radius:10px 10px 10px 2px;padding:5px 10px;display:inline-block;max-width:92%"><b style="color:#2d3277">Usuario #${m.id}</b>: ${m.u}</div><br><div style="background:${m.lleno?"#fdecee":"#e6f6ed"};border-radius:10px 10px 2px 10px;padding:5px 10px;display:inline-block;margin-top:3px;float:right;max-width:92%"><b style="color:${m.lleno?"#f23d4f":"#00a650"}">Eli</b>: ${m.lleno?"Sin respuesta: la cola está llena":"respondió en "+f(m.lat,1)+" s"}</div><div style="clear:both"></div></div>`).join("")}
+ tablaEvSuave();apilado()}
+let tTab=0;function tablaEvSuave(){const n=performance.now();if(n-tTab<500)return;tTab=n;const act=document.activeElement;if(act&&act.tagName=="INPUT"&&$("tevt").contains(act))return;tablaEv()}
+function apilado(){const cv=$("c_ev"),c=cv.getContext("2d"),W=cv.width=cv.clientWidth*2||800,H=cv.height=440,H0=S.hist,m={l:64,r:12,t:12,b:34},pw=W-m.l-m.r,ph=H-m.t-m.b;c.clearRect(0,0,W,H);
+ const sr=TIPOS.reduce((s,x)=>s+x.r,0)/60,ymax=NMAX*sr*1.1;c.strokeStyle="#e6e6e6";c.fillStyle="#888";c.font="20px Segoe UI";
+ for(let i=0;i<=4;i++){const y=m.t+ph*i/4;c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();c.fillText(f(ymax*(1-i/4),0),4,y+6)}
+ for(let hh=0;hh<=24;hh+=4)c.fillText(hh+"h",m.l+pw*hh/24-12,H-8);
+ const n=H0.t.length;if(n<2)return;const base=new Array(n).fill(0);
+ TIPOS.forEach((x,k)=>{const top=base.map((b,i)=>b+H0.ev[k][i]);c.fillStyle=x.c;c.globalAlpha=.85;c.beginPath();
+  top.forEach((v,i)=>{const px=m.l+pw*H0.t[i]/24,py=m.t+ph*(1-Math.min(1,v/ymax));i?c.lineTo(px,py):c.moveTo(px,py)});
+  for(let i=n-1;i>=0;i--)c.lineTo(m.l+pw*H0.t[i]/24,m.t+ph*(1-Math.min(1,base[i]/ymax)));c.closePath();c.fill();c.globalAlpha=1;top.forEach((v,i)=>base[i]=v)})}
+
+/* ================= ANÁLISIS (vista 4) ================= */
 // --- matemática (igual que en MATLAB)
 function regresion(x,y){let n=x.length,sx=0,sy=0,sxy=0,sxx=0;for(let i=0;i<n;i++){sx+=x[i];sy+=y[i];sxy+=x[i]*y[i];sxx+=x[i]*x[i]}const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return[m,(sy-m*sx)/n]}
 function escalon(a,b,c,F,t){const disc=b*b-4*a*c,yp=F/c,z0=-yp,tol=1e-9*(b*b+4*Math.abs(a*c));let caso,fn;
