@@ -32,23 +32,23 @@ for k = 1:numel(nombres)
 
     ven = find(h <= tp(k) - margen);
     [m, b, R2] = regresion_lineal(h(ven), lam(ven));
-    lamhat = m * tp(k) + b;
+    lamhat = m * tp(k) + b;  % lambda estimada en el pico = m*tp + b
     lampico = lam(find(h == tp(k), 1));
-    errpico = abs(lamhat - lampico) / lampico * 100;
+    errpico = abs(lamhat - lampico) / lampico * 100;  % error relativo % del pico
     fprintf('lambda(t) = %.3f*t + %.2f  (R2 = %.4f)\n', m, b, R2);
     fprintf('Pico estimado %.1f vs medido %.1f msg/s (error %.2f %%)\n', lamhat, lampico, errpico);
 
-    F  = lamhat - mu0(k);
-    yp = F / g(k);
+    F  = lamhat - mu0(k);  % F = lambda_est - mu0
+    yp = F / g(k);  % yp = F/g, cola de equilibrio
     zs = zeros(size(dscan)); pk = zs; ts = zs;
     mejor = 0;
     for j = 1:numel(dscan)
-        bb = 1 + dscan(j);
-        zs(j) = bb / (2 * sqrt(tau(k) * g(k)));
+        bb = 1 + dscan(j);  % b = 1 + d
+        zs(j) = bb / (2 * sqrt(tau(k) * g(k)));  % zeta = (1+d)/(2*sqrt(tau*g))
         y = respuesta_escalon(tau(k), bb, g(k), F, tt);
         pk(j) = maximo(y);
         ts(j) = asentamiento(tt, y, yp, tolband);
-        if pk(j) <= Bmax(k) && (mejor == 0 || ts(j) < ts(mejor)); mejor = j; end
+        if pk(j) <= Bmax(k) && (mejor == 0 || ts(j) < ts(mejor)); mejor = j; end  % se queda con el menor ts cuyo pico <= Bmax
     end
     if mejor == 0; mejor = numel(dscan); fprintf('AVISO: ningún d evita superar Bmax; se usa el máximo.\n'); end
     dsel = dscan(mejor);
@@ -118,13 +118,13 @@ function r = ternario(c, a, b)
 end
 
 function [m, b, R2] = regresion_lineal(x, y)
-    n = numel(x); sx = 0; sy = 0; sxy = 0; sxx = 0;
+    n = numel(x); sx = 0; sy = 0; sxy = 0; sxx = 0;  % sumas para las ecuaciones normales
     for i = 1:n
         sx = sx + x(i); sy = sy + y(i); sxy = sxy + x(i) * y(i); sxx = sxx + x(i)^2;
     end
-    m = (n * sxy - sx * sy) / (n * sxx - sx^2);
-    b = (sy - m * sx) / n;
-    ybar = sy / n; sse = 0; sst = 0;
+    m = (n * sxy - sx * sy) / (n * sxx - sx^2);  % m = (n*Sxy - Sx*Sy)/(n*Sxx - Sx^2)
+    b = (sy - m * sx) / n;  % b = (Sy - m*Sx)/n
+    ybar = sy / n; sse = 0; sst = 0;  % R2 = 1 - SSE/SST
     for i = 1:n
         sse = sse + (y(i) - (m * x(i) + b))^2; sst = sst + (y(i) - ybar)^2;
     end
@@ -132,7 +132,7 @@ function [m, b, R2] = regresion_lineal(x, y)
 end
 
 function y = respuesta_escalon(a, b, c, F, t)
-    disc = b^2 - 4 * a * c;  yp = F / c;  z0 = -yp;
+    disc = b^2 - 4 * a * c;  yp = F / c;  z0 = -yp;  % discriminante: b^2 - 4ac
     tol = 1e-9 * (b^2 + 4 * abs(a * c));
     y = zeros(size(t));
     if disc > tol
@@ -178,16 +178,16 @@ function R = simular_dia(lamg, mu0, Bmax, tau, g, d, modo, dt)
     for i = 1:N
         lam = lamg(i);
         if modo == 1
-            perd = perd + max(0, lam - mu0) * dt;
+            perd = perd + max(0, lam - mu0) * dt;  % api: el exceso se pierde
         elseif modo == 2
-            q = max(q + (lam - mu0) * dt, 0);
+            q = max(q + (lam - mu0) * dt, 0);  % cola fija: q = q + (lam - mu0)*dt
             if q > Bmax; perd = perd + (q - Bmax); q = Bmax; end
             mu = mu0;
         else
-            qd = lam - mu;
-            mut = mu0 + g * q + d * qd;
-            q = max(q + qd * dt, 0);
-            mu = max(mu + (mut - mu) / tau * dt, 0);
+            qd = lam - mu;  % q' = lam - mu
+            mut = mu0 + g * q + d * qd;  % mu objetivo = mu0 + g*q + d*q'
+            q = max(q + qd * dt, 0);  % Euler de q
+            mu = max(mu + (mut - mu) / tau * dt, 0);  % Euler de mu con retardo tau
             if q > Bmax; perd = perd + (q - Bmax); q = Bmax; end
         end
         if q > qmax; qmax = q; end
