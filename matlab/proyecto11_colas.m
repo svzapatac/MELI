@@ -100,7 +100,7 @@ if exist(fullfile('..', 'web'), 'dir'); destino = fullfile('..', 'web', 'resulta
 fid = fopen(destino, 'w');
 fprintf(fid, 'const RESULTADOS = %s;\n', jsonencode(S));
 fclose(fid);
-fprintf('\nListo: se escribió %s (abre web/index.html).\n', destino);
+exportar_csv(S); fprintf('\nListo: se escribió %s (abre web/index.html) y los CSV de resultados.\n', destino);
 
 function s = pedir_texto(msg, def)
     s = input(sprintf('%s [%s]: ', msg, def), 's');
@@ -204,4 +204,29 @@ function v = pedir_vec(msg, def)
     if isempty(s); v = def; return; end
     v = str2double(strsplit(strtrim(s)));
     if numel(v) ~= numel(def) || any(isnan(v)); v = def; end
+end
+
+function exportar_csv(S)
+    nt = numel(S.tenants);
+    nombre = cell(nt, 1); m = zeros(nt, 1); b = m; R2 = m; lam_est = m; err_pico = m; F = m; yp = m;
+    Bmax = m; d_sel = m; zeta = m; pico = m; ts = m; perd_api = m; perd_cola = m; perd_a0 = m; perd_asel = m;
+    for k = 1:nt
+        T = S.tenants(k);
+        nombre{k} = T.nombre;
+        m(k) = T.reg.m; b(k) = T.reg.b; R2(k) = T.reg.R2; lam_est(k) = T.reg.lambda_est; err_pico(k) = T.reg.error_pico_pct;
+        F(k) = T.modelo.F; yp(k) = T.modelo.yp; Bmax(k) = T.modelo.Bmax; d_sel(k) = T.modelo.d_sel;
+        zeta(k) = T.modelo.zeta_sel; pico(k) = T.modelo.pico_sel; ts(k) = T.modelo.ts_sel;
+        perd_api(k) = T.sim.api.perdidos; perd_cola(k) = T.sim.cola.perdidos;
+        perd_a0(k) = T.sim.auto0.perdidos; perd_asel(k) = T.sim.auto_sel.perdidos;
+        tabla = table(T.sim.t_min(:) / 60, T.sim.lambda(:), T.sim.cola.q(:), T.sim.auto0.q(:), T.sim.auto_sel.q(:), ...
+            'VariableNames', {'hora', 'lambda_msg_s', 'cola_fija', 'auto_d0', 'auto_d_elegido'});
+        writetable(tabla, ['simulacion_' T.nombre '.csv']);
+        barrido = table(T.escaneo.d(:), T.escaneo.zeta(:), T.escaneo.pico(:), T.escaneo.ts(:), ...
+            'VariableNames', {'d', 'zeta', 'pico', 'asentamiento_s'});
+        writetable(barrido, ['barrido_d_' T.nombre '.csv']);
+    end
+    resumen = table(nombre, m, b, R2, lam_est, err_pico, F, yp, Bmax, d_sel, zeta, pico, ts, perd_api, perd_cola, perd_a0, perd_asel, ...
+        'VariableNames', {'tenant', 'm', 'b', 'R2', 'lambda_estimada', 'error_pico_pct', 'F', 'yp', 'Bmax', 'd_elegido', ...
+        'zeta', 'pico_cola', 'asentamiento_s', 'perdidos_api', 'perdidos_cola_fija', 'perdidos_auto_d0', 'perdidos_auto_d_elegido'});
+    writetable(resumen, 'resumen_resultados.csv');
 end
