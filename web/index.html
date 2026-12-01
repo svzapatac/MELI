@@ -43,6 +43,8 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .shopbar .it{font-weight:700;color:#2d3277;font-variant-numeric:tabular-nums}.shopbar .it span{font-size:18px}.bump{animation:bump .25s}@keyframes bump{50%{transform:scale(1.35)}}
 .spin{display:inline-block;animation:sp .6s linear}@keyframes sp{to{transform:rotate(360deg)}}.pulse{animation:bump .5s}
 #toast{margin-left:auto;font-size:12.5px;color:#00a650;font-weight:600;min-height:18px}
+.sem{border-radius:8px;padding:14px 16px;border-left:8px solid}.sem h3{font-size:17px;margin:0 0 4px}.sem p{margin:4px 0}.sem .big{font-size:26px;font-weight:700}
+.sem.g{background:#e6f6ed;border-color:var(--ok)}.sem.y{background:#fff6e0;border-color:#e6a800}.sem.r{background:#fdecee;border-color:var(--bad)}
 .fm{margin-bottom:14px}.fm h3{font-size:16px}.fm .ml{float:right;font-size:12px;color:var(--mut)}
 .fx{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:4px 2px;margin:18px 0 8px;padding:14px 8px;background:#f7faff;border-radius:8px}
 .tk{display:flex;flex-direction:column;align-items:center;max-width:150px;margin:0 6px}.tk .s{font:600 32px/40px Georgia,serif;color:var(--navy);white-space:nowrap}
@@ -53,7 +55,11 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 .note{color:var(--mut);font-size:12.5px}code{background:#f0f0f5;padding:1px 5px;border-radius:3px}
 </style></head><body>
 <header><div class="top"><img src="assets/mercadolibre.png" alt="Mercado Libre"><div class="tt"><h1>Black Friday en vivo</h1><p>Cola de mensajes RabbitMQ · simulación con regresión lineal y sistemas de segundo orden</p></div></div>
-<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Usuarios y eventos</button><button id="b3" onclick="ver(3)">3 · Cola en vivo</button><button id="b4" onclick="ver(4)">4 · Análisis y ajuste</button><button id="b5" onclick="ver(5)">5 · Fórmulas</button></nav></header>
+<nav><button id="b1" class="on" onclick="ver(1)">1 · Problema y datos</button><button id="b2" onclick="ver(2)">2 · Usuarios y eventos</button><button id="b3" onclick="ver(3)">3 · Cola en vivo</button><button id="b4" onclick="ver(4)">4 · Análisis y ajuste</button><button id="b5" onclick="ver(5)">5 · Fórmulas</button><button id="b6" onclick="ver(6)">6 · Dashboard directivo</button></nav></header>
+<div id="srcbar" style="background:#fff;border-bottom:1px solid #ddd"><div style="max-width:1320px;margin:auto;padding:7px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px">
+<span id="srctxt"></span><span style="flex:1"></span>
+<label class="b p" style="padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:600;background:var(--blue);color:#fff">📂 Cargar resultados de MATLAB<input type="file" accept=".js,.json,.txt" style="display:none" onchange="subir(this)"></label>
+<button class="b" id="srcreset" onclick="volverOriginal()" style="display:none">Volver a los datos incluidos</button></div></div>
 <main>
 <div id="ctrl" style="display:none;margin-bottom:12px"><div class="card bar">
 <label>Tenant</label><select id="t2" onchange="reiniciar()"></select>
@@ -131,11 +137,20 @@ table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th{colo
 <h2>Validación con funciones nativas</h2><div class="card"><table id="tab3"></table></div>
 </section>
 <section id="v5" class="view"><h2 style="margin-top:0">Las fórmulas que usamos, parte por parte</h2><p class="note">Cada flecha ↑ señala una parte de la fórmula y dice qué significa. Debajo de cada una: en qué líneas del script de MATLAB está.</p><div id="fms"></div></section>
+<section id="v6" class="view"><h2 style="margin-top:0">Dashboard para la junta directiva</h2><p class="note">Resumen del Black Friday simulado, sin términos técnicos. Cambia al cargar los resultados de MATLAB.</p>
+<div id="dh" class="card" style="font-size:18px;line-height:1.5;border-left:6px solid var(--navy)"></div>
+<div class="kpis" id="dk"></div>
+<div class="cols" style="margin-top:12px"><div class="card"><h3>De cada 100 mensajes de clientes, ¿cuántos se pierden?</h3><div id="d1" style="height:330px"></div></div>
+<div class="card"><h3>¿Alcanza la memoria de la cola? (100 % = límite)</h3><div id="d2" style="height:330px"></div></div></div>
+<h2>Estado de cada cliente</h2><div class="lanes" id="dsem"></div>
+<div class="card" style="margin-top:12px"><h3>Un día de Black Friday: lo que llega contra lo que se atiende normalmente</h3><p>Cliente: <select id="t4" onchange="dash()"></select></p><div id="d3" style="height:320px"></div></div>
+<p class="note" style="margin-top:10px">Los datos son simulados. «Cola que se agranda sola» es la cola con trabajadores que se encienden automáticamente.</p></section>
 </main>
 <script>
-const R=RESULTADOS,$=id=>document.getElementById(id),col=["#2d3277","#3483fa","#e6a800","#00a650"],f=(x,n=1)=>Number(x).toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
-function ver(n){[1,2,3,4,5].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});$("ctrl").style.display=(n==2||n==3)?"block":"none";window.dispatchEvent(new Event("resize"));if(n==4)act();if((n==1||n==4||n==5)&&corriendo)alternar();if(S)pintar();}
-R.tenants.forEach((t,i)=>{["t1","t2","t3"].forEach(s=>{const o=document.createElement("option");o.value=i;o.textContent=t.nombre;$(s).appendChild(o)})});
+let R=RESULTADOS,CARG=false;try{const g=JSON.parse(localStorage.getItem("meli_res")||"null");if(g&&g.tenants&&g.tenants.length){R=g;CARG=true}}catch(e){}
+const $=id=>document.getElementById(id),col=["#2d3277","#3483fa","#e6a800","#00a650"],f=(x,n=1)=>Number(x).toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
+function ver(n){[1,2,3,4,5,6].forEach(i=>{$("v"+i).classList.toggle("on",i==n);$("b"+i).classList.toggle("on",i==n)});$("ctrl").style.display=(n==2||n==3)?"block":"none";window.dispatchEvent(new Event("resize"));if(n==4)act();if(n==6)dash();if((n==1||n==4||n==5||n==6)&&corriendo)alternar();if(S)pintar();}
+R.tenants.forEach((t,i)=>{["t1","t2","t3","t4"].forEach(s=>{const o=document.createElement("option");o.value=i;o.textContent=t.nombre;$(s).appendChild(o)})});
 const PL={responsive:true,displayModeBar:false};
 function dibujar1(){const t=R.tenants[$("t1").value];Plotly.newPlot("g1",[{x:t.hora,y:t.lambda,mode:"lines+markers",name:"λ medida",line:{color:col[0]}},{x:[0,24],y:[t.modelo.mu0,t.modelo.mu0],mode:"lines",name:"capacidad base μ₀",line:{color:col[2],dash:"dash"}}],{xaxis:{title:"Hora del día (Black Friday)"},yaxis:{title:"Mensajes por segundo"},margin:{t:20},legend:{orientation:"h",y:-0.25}},PL)}
 $("tab1").innerHTML="<tr><th>Tenant</th><th>Pico (hora)</th><th>λ en el pico (msg/s)</th><th>Capacidad μ₀</th><th>Buffer máx. (msgs)</th></tr>"+R.tenants.map(t=>`<tr><td>${t.nombre}</td><td>${t.modelo.tp}</td><td>${f(t.reg.lambda_pico_real,0)}</td><td>${t.modelo.mu0}</td><td>${t.modelo.Bmax}</td></tr>`).join("");
@@ -319,5 +334,25 @@ const FM=[
 {t:"9 · Error relativo porcentual: qué tan lejos queda un resultado",ml:"MATLAB línea 37 y validación en 69 a 76",p:[["error %","qué tanto difiere de la referencia"],"=",[FR("| medido − referencia |","| referencia |"),"la diferencia, en proporción a la referencia"],"·",["100","para pasarlo a porcentaje"]]}
 ];
 $("fms").innerHTML=FM.map((f,i)=>`<div class="card fm"><h3>${f.t}<span class="ml">${f.ml}</span></h3><div class="fx">${f.p.map(x=>typeof x=="string"?(x?`<span class="op">${x}</span>`:`<span style="width:30px"></span>`):`<div class="tk"><span class="s">${x[0].startsWith("<")?x[0]:x[0]}</span><span class="a">↑</span><span class="l">${x[1]}</span></div>`).join("")}</div>${f.extra||""}<div class="mc"><b>En MATLAB (proyecto11_colas.m):</b>${(MC[i]||[]).map(c=>`<div><span>línea ${c[0]}</span><code>${c[1].replace(/&/g,"&amp;").replace(/</g,"&lt;")}</code></div>`).join("")}</div></div>`).join("");
+
+function subir(inp){const fl=inp.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{try{const tx=rd.result,o=JSON.parse(tx.slice(tx.indexOf("{"),tx.lastIndexOf("}")+1));
+ if(!o.tenants||!o.tenants.length||!o.tenants.every(t=>t.hora&&t.lambda&&t.modelo&&t.reg&&t.sim&&t.sim.auto_sel&&t.escaneo&&t.validacion))throw 0;
+ localStorage.setItem("meli_res",JSON.stringify(o));location.reload()}catch(e){alert("No pude leer el archivo. Sube el resultados.js que genera el script de MATLAB.")}};rd.readAsText(fl)}
+function volverOriginal(){try{localStorage.removeItem("meli_res")}catch(e){}location.reload()}
+$("srctxt").innerHTML=CARG?"<b style='color:#00a650'>● Mostrando los resultados que cargaste de MATLAB</b> (archivo: "+(R.config&&R.config.archivo||"")+", ráfaga "+(R.config&&R.config.rafaga)+")":"● Mostrando los resultados incluidos en la página. Corre el script en MATLAB y carga aquí su <code>resultados.js</code>.";
+$("srcreset").style.display=CARG?"inline-block":"none";
+const TOT=t=>t.sim.lambda.reduce((a,b)=>a+b,0)*60,PCT=(x,t)=>x/TOT(t)*100,MM=x=>f(x/1e6,1)+" millones";
+function dash(){const T=R.tenants,tot=T.reduce((a,t)=>a+TOT(t),0),pa=T.reduce((a,t)=>a+t.sim.api.perdidos,0),ps=T.reduce((a,t)=>a+t.sim.auto_sel.perdidos,0);
+ $("dh").innerHTML=`En el pico de Black Friday, <b>sin una cola se perderían ${f(pa/tot*100,0)} de cada 100 mensajes</b> de clientes (${MM(pa)}). Con la <b>cola que se agranda sola</b> se pierden <b>${f(ps/tot*100,2)} de cada 100</b>${ps<1?": prácticamente ninguno":""}.`;
+ $("dk").innerHTML=[["Mensajes del día",MM(tot)],["Perdidos sin cola",MM(pa)],["Perdidos con la solución",ps<1?"0":f(ps,0)],["Mensajes salvados",f((pa-ps)/Math.max(pa,1)*100,1)+" %"]].map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join("");
+ const N=T.map(t=>t.nombre),ser=[["Sin cola","api","#f23d4f"],["Cola simple","cola","#ff7733"],["Cola que se agranda sola","auto_sel","#00a650"]];
+ Plotly.react("d1",ser.map(e=>({x:N,y:T.map(t=>PCT(t.sim[e[1]].perdidos,t)),name:e[0],type:"bar",marker:{color:e[2]},text:T.map(t=>f(PCT(t.sim[e[1]].perdidos,t),2)+" %"),textposition:"outside"})),{barmode:"group",yaxis:{title:"% de mensajes perdidos",rangemode:"tozero"},margin:{t:20},legend:{orientation:"h",y:-0.2}},{responsive:true,displayModeBar:false});
+ const mem=T.map(t=>t.sim.auto_sel.q_max/t.modelo.Bmax*100);
+ Plotly.react("d2",[{y:N,x:mem,type:"bar",orientation:"h",marker:{color:mem.map(v=>v>=99?"#f23d4f":v>=80?"#e6a800":"#00a650")},text:mem.map(v=>f(v,0)+" %"),textposition:"outside"}],{xaxis:{title:"% de la memoria usada en el peor momento",range:[0,125]},shapes:[{type:"line",x0:100,x1:100,y0:-0.5,y1:N.length-0.5,line:{color:"#f23d4f",dash:"dash",width:2}}],margin:{t:20,l:90},showlegend:false},{responsive:true,displayModeBar:false});
+ $("dsem").innerHTML=T.map((t,i)=>{const p=t.sim.auto_sel.perdidos,pc=PCT(p,t),c=p<1?"g":pc<0.1?"y":"r",
+  tit=c=="g"?"Protegido":c=="y"?"Casi protegido":"En riesgo",
+  msg=c=="g"?"No pierde mensajes en Black Friday con la solución.":`Aún pierde ${f(p,0)} mensajes (${f(pc,3)} % del día). Conviene darle más memoria a su cola o tener servidores encendidos de antemano.`;
+  return `<div class="sem ${c}"><h3>${t.nombre} · ${tit}</h3><div class="big">${f(100-pc,2)} %</div><p>de sus mensajes se atienden.</p><p>${msg}</p><p class="note">Sin solución perdería ${MM(t.sim.api.perdidos)}.</p></div>`}).join("");
+ const t=T[$("t4").value||0];Plotly.react("d3",[{x:t.sim.t_min.map(v=>v/60),y:t.sim.lambda,name:"Mensajes que llegan por segundo",fill:"tozeroy",line:{color:"#3483fa"}},{x:[0,24],y:[t.modelo.mu0,t.modelo.mu0],name:"Lo que se atiende normalmente",line:{color:"#e6a800",dash:"dash",width:3}}],{xaxis:{title:"Hora del día"},yaxis:{title:"mensajes por segundo"},margin:{t:20},legend:{orientation:"h",y:-0.25}},{responsive:true,displayModeBar:false})}
 dibujar1();cargar();reiniciar();
 </script></body></html>
